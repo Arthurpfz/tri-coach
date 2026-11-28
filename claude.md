@@ -676,6 +676,13 @@ This will show:
 
 ## Changelog
 
+### 2026-11-28 (late) — Rapha is summer-only everywhere
+- Arthur doesn't ride Rapha Nov–Mar (constraint since 2026-11-27), but three places still treated every Wednesday ride as Rapha. Fixed:
+  - **Daily Checkin + Backfill `Hardcore Analysis`:** the Wednesday-ride hard rule now applies only Apr–Oct to outdoor rides (not VirtualRide); in winter a Wednesday ride is graded like any other.
+  - **`/progress` (`Format Progress`):** `isWed` exclusion from Z2 EF / decoupling now only drops outdoor Wednesday rides Apr–Oct.
+  - **Sunday Planner:** `Build Prompt Context` computes `rapha_season` (planned week's month in Apr–Oct); rule 2 now states deterministically either "only the Rapha ride is pinned" or "winter: NO Rapha ride, nothing pinned, rides are indoor Croissant Ride". The pinned Rapha example was removed from the prompt's examples.
+- Verified: live planner prompt rendered via a temp no-LLM copy (deleted) shows the winter sentence and no Rapha example; all four workflows still active with `errorWorkflow`.
+
 ### 2026-11-28 (night) — Plan, /training, /goals, /principles: collapsible layout
 - Arthur: `/training` read as a wall of text. The plan builders (`Build Plan Telegram` in the Sunday Planner, `Format Training` in the Feedback Handler) now share one `planHtml` renderer and emit HTML directly (their Send nodes no longer run the generic formatter): header with session count + total time, Focus and every session description in `<blockquote expandable>` (shows ~3 lines, tap to expand), one bold title line per session (`Wed · Ride · 120 min  KEY`), blank line between sessions, decorative emoji dropped. Output is split into ≤ 3800-char messages between blocks.
 - `/principles`: each section's bullets sit in a collapsible quote; `/goals`: blank line between bullets, paragraphs over 160 chars collapsible.
