@@ -676,6 +676,13 @@ This will show:
 
 ## Changelog
 
+### 2026-11-28 (late night) — COROS watch workout library + live COROS fitness
+- **Bridge:** official COROS MCP (`https://mcpeu.coros.com/mcp`) via COROS's own npm CLI `coros-mcp` 0.1.1 (maintainer openplatform@coros.com), vendored in `/opt/workbench/coros-mcp/`, wrapper `/opt/workbench/coros.sh call-tool --tool <name> --arguments-json '<json>'`. OAuth tokens root-only in `/opt/workbench/coros/` (access 30 d, refresh 180 d, auto-refresh). Re-login: `coros.sh login-start`, then immediately `coros.sh login-finish --timeout 1500` in the background (the login link expires within minutes).
+- **Library (in Arthur's COROS account, sent to the watch from the app):** runs Easy+Strides, Long Z2, Long+RP, Threshold, Race Pace, Brick Run, 5K Pace, Hills (created with `createSingleWorkout`; absolute paces 5:05-5:15 race pace/threshold, 4:40-4:48 5K; edit with `updateWorkoutDetails`, then re-send to the watch from the app). Swims (CSS 200s, Pull Endurance, RP 1900, CSS Test) built by hand: the MCP can't create swim workouts. Designed from the vault principles + a Claude and a Codex research pass.
+- **Sunday Planner:** new SSH node `Read COROS Fitness` (`queryFitnessAssessmentOverview`, onError continue) → `corosFitness` line in the prompt (threshold pace, race predictions; wins over Fitness Profile). New prompt section WATCH WORKOUTS: every Run/Swim starts with `⌚ <library name>`, every Run carries `Outdoor:` and `Treadmill:` lines (belt speeds 11.4-11.8 / 12.5-12.9 km/h at 1 %, no foot pod so wrist pace is ignored indoors). Rule 10: a CSS 200s swim counts as one of the 2 hard sessions. Examples updated.
+- **Data fixes (athlete 1, backup `/root/archive/tricoach-athlete1-20261128-coros.json`):** Run Threshold 4:47 (that is 5K pace) → 5:10 (COROS); swim race pace 1:58 (faster than CSS 2:05, backwards) → ~CSS + 5 s; CSS goal 1:57 by Lion / 1:55 by Aug; CSS test 400 + 200 m (a single 400 can't give CSS); Norwegian double-threshold line removed (principles exclude it).
+- Verified: live prompt rendered via a temp no-LLM copy (deleted) shows the COROS line, the library and the treadmill rule; workflow active with `errorWorkflow`.
+
 ### 2026-11-28 (late) — Rapha is summer-only everywhere
 - Arthur doesn't ride Rapha Nov–Mar (constraint since 2026-11-27), but three places still treated every Wednesday ride as Rapha. Fixed:
   - **Daily Checkin + Backfill `Hardcore Analysis`:** the Wednesday-ride hard rule now applies only Apr–Oct to outdoor rides (not VirtualRide); in winter a Wednesday ride is graded like any other.
