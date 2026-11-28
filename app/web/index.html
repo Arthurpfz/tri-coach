@@ -92,6 +92,8 @@
   .cal .d.today { box-shadow: inset 0 0 0 1.5px #fff; }
   .cal .d .s { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; margin-top: 3px; line-height: 1; }
   .cal .d .s b { font-size: 10px; font-weight: 600; }
+  h2.month { font-size: 26px; font-weight: 400; margin: 34px 4px 12px; text-shadow: 0 1px 12px rgba(60, 70, 90, .18); }
+  h2.month span { display: block; font-size: 14px; color: var(--t2); margin-top: 2px; }
   .center { text-align: center; padding-top: 30vh; color: var(--t2); }
 </style>
 </head>
@@ -175,7 +177,8 @@ function renderWeek(w, a) {
   $('week').querySelectorAll('.row.tap').forEach(r => r.onclick = () => r.classList.toggle('open'));
 }
 
-function renderMonth(m) {
+// One month as HTML: the current month in full, earlier months compact (heading, calendar, weeks + sports)
+function monthHtml(m, full) {
   const pct = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) : 0;
   const gradeTxt = ['A', 'B', 'C', 'F'].filter(g => m.grades[g]).map(g => `${g} ${m.grades[g]}`).join(' · ');
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -194,8 +197,13 @@ function renderMonth(m) {
     <div class="grow"><div class="title">${esc(b.sport)}</div><div class="sub">${b.n} session${b.n > 1 ? 's' : ''}</div></div><span class="now">${hm(b.min)}</span></div>`).join('');
   const first = new Date(m.start + 'T00:00'), last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
   const weeksIn = Math.max(1, ((Math.min(today, last) - first) / DAY + 1) / 7);  // weeks elapsed this month
-  $('month').innerHTML = `
-    <header><h1>${esc(m.name.split(' ')[0])}</h1><p>${m.sessions} session${m.sessions === 1 ? '' : 's'} · ${hm(m.done_min)} trained</p></header>
+  const summary = `${m.sessions} session${m.sessions === 1 ? '' : 's'} · ${hm(m.done_min)} trained`;
+  if (!full) return `
+    <h2 class="month">${esc(m.name)}<span>${summary}${gradeTxt ? ' · ' + esc(gradeTxt) : ''}</span></h2>
+    ${card('', `<div class="cal">${cal}</div>`)}
+    ${card(ic('list') + ' Weeks · done / planned', weeks + (m.by_sport.length ? `<p class="note" style="margin-top:10px">${m.by_sport.map(b => `${esc(b.sport)} ${b.n}× ${hm(b.min)}`).join(' · ')}</p>` : ''))}`;
+  return `
+    <header><h1>${esc(m.name.split(' ')[0])}</h1><p>${summary}</p></header>
     <div class="grid">
       ${card(ic('timer') + ' Volume', `<div class="big">${hm(m.done_min)}</div><div class="sub">~${hm(m.done_min / weeksIn)} per week</div>`)}
       ${card(ic('checkCircle') + ' Grades', `<div class="big" style="font-size:26px">${esc(gradeTxt || '—')}</div><div class="sub">${m.sessions} session${m.sessions === 1 ? '' : 's'} graded A to F</div>`)}
@@ -203,6 +211,10 @@ function renderMonth(m) {
     ${card(ic('calendar') + ' Calendar', `<div class="cal">${cal}</div>`)}
     ${card(ic('list') + ' Weeks · done / planned', weeks)}
     ${m.by_sport.length ? card(ic('trend') + ' By sport', sports) : ''}`;
+}
+
+function renderMonths(list) {
+  $('month').innerHTML = list.map((m, i) => monthHtml(m, i === 0)).join('');
 }
 
 // seconds → m:ss or h:mm:ss
@@ -313,7 +325,7 @@ async function load() {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     renderWeek(d.week, d.athlete);
-    renderMonth(d.month);
+    renderMonths(d.months);
     renderGoals(d.page.sections, d.athlete, d.coros);
     renderPrinciples(d.page.sections, d.page.updated);
   } catch (e) { fail('Could not load your data. Try again in a minute.'); }

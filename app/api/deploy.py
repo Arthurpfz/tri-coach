@@ -31,8 +31,8 @@ nodes = [
     node('Allowed?', 'if', 2, 600, {"conditions": {"options": {"caseSensitive": True, "typeValidation": "strict"}, "combinator": "and",
          "conditions": [{"id": "ok", "leftValue": "={{ $json.ok }}", "rightValue": True, "operator": {"type": "boolean", "operation": "true", "singleValue": True}}]}, "options": {}}),
     get('Get Athlete', 800, '/athletes/1'),
-    # Sessions from the Monday of the week holding the 1st of the month (covers this week too); then every weekly plan
-    get('Get Sessions', 1000, '/sessions', [("athlete_id", "1"), ("date_from", "={{ $today.startOf('month').startOf('week').toFormat('yyyy-MM-dd') }}"), ("limit", "400"), ("wrap", "1")]),
+    # Sessions from the Monday of the week holding the 1st of the month 5 months ago (Months tab; covers this week too); then every weekly plan
+    get('Get Sessions', 1000, '/sessions', [("athlete_id", "1"), ("date_from", "={{ $today.startOf('month').minus({ months: 5 }).startOf('week').toFormat('yyyy-MM-dd') }}"), ("limit", "1000"), ("wrap", "1")]),
     get('Get Plans', 1200, '/weekly-plans', [("athlete_id", "1")]),
     node('Build Payload', 'code', 2, 1400, {"mode": "runOnceForAllItems", "jsCode": open(os.path.join(HERE, '../../coros/predictions.js')).read() + js('payload.js')}),
     node('Respond Data', 'respondToWebhook', 1.1, 1600, {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}}),
