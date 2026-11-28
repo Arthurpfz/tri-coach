@@ -93,11 +93,11 @@ try {
 // ── "On track?" per month ──────────────────────────────────────────────────────
 // Weekly habits from the principles (sections 3-4). A started week counts; the current week only once met.
 const HABITS = [
-  ['Volume', '90 % of plan', (w, p) => sum(w) >= 0.9 * (p ? sum(p.sessions.map(s => ({ duration_min: mins(s.duration_min) }))) : 360)],
+  ['Volume', '75 % of plan', (w, p) => sum(w) >= 0.75 * (p ? sum(p.sessions.map(s => ({ duration_min: mins(s.duration_min) }))) : 400)],
   ['Swims', '2 a week', w => w.filter(s => s.sport === 'Swim').length >= 2],
   ['Long run', '60 min+', w => w.some(s => s.sport === 'Run' && s.duration_min >= 60)],
   ['Strength', '1 a week', w => w.some(s => s.sport === 'Workout')],
-  ['Key sessions', 'all done', (w, p) => p ? matchPlan(p.sessions.filter(x => /^KEY/.test(x.label || '')), w).every(x => x.m) : null],
+  ['Key sessions', '2 of 3 done', (w, p) => { const k = p ? matchPlan(p.sessions.filter(x => /^KEY/.test(x.label || '')), w) : []; return k.length ? k.filter(x => x.m).length >= k.length * 2 / 3 : null; }],
 ];
 const thisMonday = $today.startOf('week');
 const habitsOf = m => {
@@ -155,12 +155,12 @@ months.forEach((m, i) => {
   const habits = habitsOf(m);
   const cells = habits.flatMap(h => h.weeks.map(w => w.v)).filter(v => v !== null);
   const met = cells.filter(Boolean).length, total = cells.length;
-  const habitsOk = total ? met / total >= 0.75 : null;
+  const habitsOk = total ? met / total >= 0.6 : null;
   const traj = i === 0 ? trajectory : [];
   const short = traj.filter(t => t.ok === false);
   const weakest = habits.map(h => { const v = h.weeks.map(w => w.v).filter(x => x !== null); return { h, met: v.filter(Boolean).length, n: v.length }; })
     .filter(x => x.n).sort((a, b) => a.met / a.n - b.met / b.n)[0];
-  const fails = (habitsOk === false ? 1 : 0) + (short.length ? 1 : 0) + (i > 0 && total && met / total < 0.5 ? 1 : 0);
+  const fails = (habitsOk === false ? 1 : 0) + (short.length ? 1 : 0) + (i > 0 && total && met / total < 0.4 ? 1 : 0);
   m.track = {
     verdict: habitsOk === null && !traj.some(t => t.ok !== null) ? 'Too early' : ['On track', 'At risk', 'Off track'][Math.min(2, fails)],
     reason: short.length ? `${short[0].name} heads to ${short[0].projected} vs ${short[0].target} by ${next.label}`
