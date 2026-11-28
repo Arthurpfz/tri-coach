@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Croissant Coach</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --top: #c7a9b5; --mid: #93a9b8; --bottom: #5f7789;
+    --card: rgba(255, 255, 255, .14); --line: rgba(255, 255, 255, .22);
+    --t1: #fff; --t2: rgba(255, 255, 255, .72); --t3: rgba(255, 255, 255, .5);
+    --safe-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --safe-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    color: var(--t1); background: linear-gradient(180deg, var(--top) 0%, var(--mid) 45%, var(--bottom) 100%) fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  .pager { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .pager::-webkit-scrollbar, .page::-webkit-scrollbar { display: none; }
+  .page {
+    flex: 0 0 100%; height: 100%; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; scrollbar-width: none;
+    padding: calc(var(--safe-top) + 28px) 16px calc(var(--safe-bottom) + 110px); overscroll-behavior: contain;
+  }
+  header { text-align: center; margin: 4px 0 22px; text-shadow: 0 1px 12px rgba(60, 70, 90, .18); }
+  header h1 { font-size: 40px; font-weight: 400; letter-spacing: -.5px; margin: 0; line-height: 1.1; }
+  header p { font-size: 19px; margin: 4px 0 0; color: var(--t1); opacity: .95; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px 16px; margin-bottom: 12px;
+    -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 10px 30px rgba(45, 58, 78, .12), inset 0 1px 0 rgba(255, 255, 255, .18);
+  }
+  .grid .card { margin-bottom: 0; }
+  .label { font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--t2); margin-bottom: 10px; display: flex; gap: 7px; align-items: center; }
+  .big { font-size: 34px; font-weight: 500; letter-spacing: -.5px; line-height: 1.1; }
+  .sub { color: var(--t2); font-size: 14px; }
+  .muted { color: var(--t3); }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; padding-top: 2px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-size: 16px; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: rgba(255, 255, 255, .16); flex: none; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: rgba(255, 255, 255, .2); white-space: nowrap; }
+  .pill.key { background: rgba(255, 255, 255, .9); color: #4e6577; }
+  .done .title { color: var(--t2); }
+  .check { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .desc { display: none; font-size: 14px; color: var(--t2); padding: 2px 0 12px 48px; }
+  .open + .desc { display: block; }
+  .tap { cursor: pointer; }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--t2); }
+  ul.list li:first-child { border-top: 0; padding-top: 0; }
+  ul.list li b { color: var(--t1); font-weight: 600; }
+  .splits { width: 100%; border-collapse: collapse; }
+  .splits th { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--t2); text-align: right; padding: 0 0 8px; }
+  .splits th:first-child, .splits td:first-child { text-align: left; }
+  .splits td { text-align: right; padding: 9px 0 9px 10px; border-top: 1px solid var(--line); font-size: 17px; vertical-align: top; }
+  .splits td small { display: block; font-size: 11px; white-space: nowrap; color: var(--t3); }
+  .splits tr.total td { font-weight: 600; font-size: 19px; }
+  .gap { font-size: 13px; color: var(--t2); white-space: nowrap; }
+  .now { font-size: 20px; }
+  .arrow { color: var(--t3); margin: 0 6px; }
+  .cp.past { opacity: .5; }
+  .cp.next .title { font-weight: 600; }
+  .cp .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; flex: none; margin-top: 6px; align-self: flex-start; }
+  .cp.next .dot, .cp.past .dot { background: #fff; }
+  p.note { font-size: 14px; color: var(--t2); margin: 0; }
+  .dots {
+    position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 22px); transform: translateX(-50%); display: flex; gap: 6px;
+    padding: 10px 16px; border-radius: 24px; border: 1px solid var(--line); background: rgba(255, 255, 255, .14);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+  .dots button { border: 0; padding: 0 6px; background: none; color: var(--t3); font: 600 13px/1.6 inherit; font-family: inherit; }
+  .dots button.on { color: var(--t1); }
+  .center { text-align: center; padding-top: 30vh; color: var(--t2); }
+</style>
+</head>
+<body>
+<div class="pager" id="pager">
+  <section class="page" id="week"><div class="center">Loading…</div></section>
+  <section class="page" id="goals"></section>
+  <section class="page" id="principles"></section>
+</div>
+<nav class="dots" id="dots">
+  <button data-i="0" class="on">Week</button><button data-i="1">Goals</button><button data-i="2">Principles</button>
+</nav>
+<script>
+const API = 'https://n8n.arthurpfz.com/webhook/coach-app';
+const tg = window.Telegram && Telegram.WebApp;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const plain = s => String(s || '').replace(/\*\*/g, '');
+const SPORT = { Swim: '🏊', Ride: '🚴', Run: '🏃', Workout: '💪' };
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAY = 864e5;
+const today = new Date(new Date().toDateString());
+const hm = min => Math.floor(min / 60) + ':' + String(Math.round(min % 60)).padStart(2, '0');
+const fmtDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const daysTo = d => Math.round((d - today) / DAY);
+const firstSentence = t => String(t || '').replace(/^\[[^\]]*\]\s*/, '').split(/(?<=\.)\s/)[0];
+const card = (label, body, cls = '') => `<div class="card ${cls}">${label ? `<div class="label">${label}</div>` : ''}${body}</div>`;
+
+// "End Jan 2027" → 31 Jan 2027, "Lion, 22 May" → 22 May (year carried over), "12 Sep 2027" → 12 Sep 2027
+function parseDate(text, fallbackYear) {
+  const s = plain(text).toLowerCase();
+  const m = s.match(/(\d{1,2})?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{4})?/);
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[2]), year = Number(m[3] || fallbackYear);
+  return new Date(year, month, m[1] ? Number(m[1]) : new Date(year, month + 1, 0).getDate());
+}
+
+function blocks(list) {
+  return list.map(b => {
+    if (b.type === 'ul') return `<ul class="list">${b.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>`;
+    if (b.type === 'h3') return `<div class="label" style="margin-top:14px">${md(b.text)}</div>`;
+    if (b.type === 'p') return `<p class="note">${md(b.text)}</p>`;
+    return '';
+  }).join('');
+}
+
+function renderWeek(w, a) {
+  const start = new Date(w.start + 'T00:00');
+  const end = new Date(start.getTime() + 6 * DAY);
+  const race = new Date(a.race_date + 'T00:00');
+  const raceShort = plain(a.race_name).replace(/\s*\(.*\)/, '').replace(/^Triathlon du /, '');
+  const doneCount = w.sessions.filter(s => s.done).length;
+  const pct = w.planned_min ? Math.min(100, Math.round(100 * w.done_min / w.planned_min)) : 0;
+  const order = s => (s.done ? 1 : 0);
+  const rows = w.sessions.slice().sort((x, y) => order(x) - order(y)).map(s => `
+    <div class="row tap ${s.done ? 'done' : ''}">
+      <div class="icon">${SPORT[s.sport] || '•'}</div>
+      <div class="grow"><div class="title">${esc(s.sport)} · ${esc(s.duration_min)} min</div>
+        <div class="sub ellipsis">${s.pinned_day ? esc(s.pinned_day) + ' · ' : ''}${esc(firstSentence(s.description))}</div></div>
+      ${s.done ? `<span class="check">✓${s.done.grade ? ' ' + esc(s.done.grade) : ''}</span>` : `<span class="pill ${/^KEY/.test(s.label) ? 'key' : ''}">${/^KEY/.test(s.label) ? 'KEY' : 'Optional'}</span>`}
+    </div><div class="desc">${s.done ? `Done ${fmtDate(new Date(s.done.date + 'T00:00'))}, ${esc(s.done.duration_min)} min. ` : ''}${esc(s.description)}</div>`).join('');
+  const extras = w.extras.map(x => `
+    <div class="row"><div class="icon">${SPORT[x.sport] || '•'}</div>
+      <div class="grow"><div class="title">${esc(x.sport)} · ${esc(x.duration_min)} min</div><div class="sub">${fmtDate(new Date(x.date + 'T00:00'))}, not in the plan</div></div>
+      <span class="check">${x.grade ? esc(x.grade) : ''}</span></div>`).join('');
+  $('week').innerHTML = `
+    <header><h1>This week</h1><p>${fmtDate(start)} – ${fmtDate(end)} · ${Math.max(0, Math.ceil(daysTo(race) / 7))} wk to ${esc(raceShort)}</p></header>
+    <div class="grid">
+      ${card('⏱ Volume', `<div class="big">${hm(w.done_min)}</div><div class="sub">of ${hm(w.planned_min)} planned</div><div class="bar"><i style="width:${pct}%"></i></div>`)}
+      ${card('✓ Sessions', `<div class="big">${doneCount}/${w.sessions.length}</div><div class="sub">plan sessions done</div><div class="bar"><i style="width:${w.sessions.length ? 100 * doneCount / w.sessions.length : 0}%"></i></div>`)}
+    </div>
+    ${w.focus ? card('🎯 Focus', `<p class="note" style="color:var(--t1)">${esc(w.focus)}</p>`) : card('', '<p class="note">No plan for this week yet. It arrives Sunday evening.</p>')}
+    ${w.sessions.length ? card('📋 Sessions · tap for details', rows) : ''}
+    ${w.extras.length ? card('➕ Also done', extras) : ''}`;
+  $('week').querySelectorAll('.row.tap').forEach(r => r.onclick = () => r.classList.toggle('open'));
+}
+
+function renderGoals(sections, a) {
+  const s1 = sections.find(s => s.n === 1), s2 = sections.find(s => s.n === 2);
+  if (!s1) { $('goals').innerHTML = card('', '<p class="note">Goals section not found.</p>'); return; }
+  const splits = s1.blocks.find(b => b.type === 'table');
+  const races = (s1.blocks.find(b => b.type === 'ul') || { items: [] }).items.map(i => {
+    const name = (i.match(/\*\*(.+?)\*\*/) || [])[1] || '';
+    return { name, date: parseDate(i.replace(/\*\*.+?\*\*/, ''), 2027), text: i };
+  }).filter(r => r.name && r.date);
+  const finish = splits && splits.rows.find(r => /finish/i.test(plain(r[0])));
+  const target = col => finish ? plain(finish[col]) : '';
+  const colFor = name => splits ? splits.head.findIndex((h, i) => i && !/\d{4}/.test(h) && name.toLowerCase().includes(plain(h).split(' ')[0].toLowerCase())) : -1;
+  races.sort((x, y) => colFor(x.name) - colFor(y.name));
+  const raceCards = races.map(r => {
+    const c = colFor(r.name);
+    return card(`🏁 ${esc(r.name.replace(/^Triathlon du /, ''))}`, `<div class="big">${c > 0 ? esc(target(c)) : '—'}</div>
+      <div class="sub">${fmtDate(r.date)}<br>${daysTo(r.date) >= 0 ? daysTo(r.date) + ' days to go' : 'done'}</div>`);
+  });
+  const a1 = races[0];
+  const cell = c => {
+    const t = plain(c), parts = t.split('·').map(x => x.trim());
+    return parts.length > 1 ? `${esc(parts[parts.length - 1])}<small>${esc(parts.slice(0, -1).join(' · ').replace(/\s+/g, ''))}</small>` : esc(t);
+  };
+  const colName = h => (plain(h).match(/\b(19|20)\d\d\b/) || [plain(h).replace(/\s*\(.*\)/, '')])[0];
+  const legName = c => plain(c).replace(/^(Swim|Bike|Run)\b.*$/, '$1').replace(/\s+/g, '');
+  const splitTable = splits ? `<table class="splits"><tr>${splits.head.map((h, i) => `<th>${i ? esc(colName(h)) : ''}</th>`).join('')}</tr>
+    ${splits.rows.map(r => `<tr class="${/finish/i.test(plain(r[0])) ? 'total' : ''}">${r.map((c, i) => `<td>${i ? cell(c) : esc(legName(c))}</td>`).join('')}</tr>`).join('')}</table>` : '';
+
+  // Checkpoints: past / next / future, and today's tests against the next one
+  let cpHtml = '', nowHtml = '';
+  const cpTable = s2 && s2.blocks.find(b => b.type === 'table');
+  if (cpTable) {
+    let year = 2027;
+    const cps = cpTable.rows.map(r => { const d = parseDate(r[0], year); if (d) year = d.getFullYear(); return { r, d }; });
+    const next = cps.find(c => c.d && c.d >= today);
+    cpHtml = cps.map(c => {
+      const cls = c === next ? 'next' : c.d && c.d < today ? 'past' : '';
+      const detail = c.r.slice(1).map((v, i) => (/^other$/i.test(cpTable.head[i + 1]) ? '' : esc(cpTable.head[i + 1]) + ' ') + md(v)).join(' · ');
+      return `<div class="row cp ${cls}"><div class="dot"></div><div class="grow"><div class="title">${md(c.r[0])}${c === next ? ` <span class="pill">in ${daysTo(c.d)} days</span>` : ''}</div><div class="sub">${detail}</div></div></div>`;
+    }).join('');
+    if (next) {
+      const col = re => { const i = cpTable.head.findIndex(h => re.test(h)); return i > 0 ? plain(next.r[i]) : ''; };
+      const sec = t => { const [m, s] = String(t).split(':').map(Number); return m * 60 + s; };
+      const lines = [
+        ['🏊', 'Swim CSS', a.tests.css, (col(/swim/i).match(/\d+:\d\d/) || [])[0], '/100m'],
+        ['🏃', '5K pace', a.tests.run_threshold, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
+        ['🚴', 'FTP', a.tests.ftp && a.tests.ftp + ' W', (col(/bike/i).match(/FTP\s*~?\s*(\d+)/i) || [])[1], ''],
+      ].filter(l => l[2]);
+      nowHtml = lines.map(([ic, name, now, goal, unit]) => {
+        let gap = '';
+        if (goal && /:/.test(goal)) { const d = sec(now) - sec(goal); gap = d > 0 ? `${d} s to gain` : '✓ there'; }
+        else if (goal) { const d = Number(goal) - parseInt(now); gap = d > 0 ? `+${d} W to gain` : '✓ there'; goal += ' W'; }
+        return `<div class="row"><div class="icon">${ic}</div><div class="grow"><div class="sub">${name}</div>
+          <div class="now">${esc(now)}${goal ? `<span class="arrow">→</span>${esc(goal)}` : ''}<span class="muted" style="font-size:13px"> ${goal && /:/.test(goal) ? unit : ''}</span></div></div>
+          <span class="gap">${gap || 'retest due'}</span></div>`;
+      }).join('');
+      nowHtml = card(`📈 Now → ${md(next.r[0])}`, nowHtml);
+    }
+  }
+  const rest1 = s1.blocks.filter(b => b.type === 'p').slice(-1);
+  $('goals').innerHTML = `
+    <header><h1>${a1 && colFor(a1.name) > 0 ? 'Sub-' + esc(target(colFor(a1.name))) : 'Goals'}</h1><p>${a1 ? esc(a1.name) + ' · ' + daysTo(a1.date) + ' days' : ''}</p></header>
+    <div class="grid">${raceCards.join('')}</div>
+    ${nowHtml}
+    ${splitTable ? card('⏱ Splits', splitTable) : ''}
+    ${cpHtml ? card('🗓 Checkpoints', cpHtml) : ''}
+    ${s2 ? card('🔑 ' + esc(s2.title), blocks(s2.blocks.filter(b => b.type === 'ul'))) : ''}
+    ${rest1.length ? card('💡 How the numbers work', blocks(rest1)) : ''}`;
+}
+
+function renderPrinciples(sections, updated) {
+  const icon = { 3: '🧱', 4: '🏋️', 5: '🍝', 6: '🏁' };
+  $('principles').innerHTML = `
+    <header><h1>Principles</h1><p>${updated ? 'updated ' + fmtDate(new Date(updated + 'T00:00')) : ''}</p></header>
+    ${sections.filter(s => s.n >= 3).map(s => card(`${icon[s.n] || '•'} ${esc(s.title)}`, blocks(s.blocks))).join('')}`;
+}
+
+function fail(msg) {
+  $('week').innerHTML = `<div class="center">${msg}</div>`;
+  $('goals').innerHTML = $('principles').innerHTML = '';
+}
+
+async function load() {
+  if (!tg || !tg.initData) return fail('Open this from the Croissant Tri bot in Telegram.');
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'initData=' + encodeURIComponent(tg.initData) });
+    if (r.status === 403) return fail('Session expired. Close and reopen the app.');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    renderWeek(d.week, d.athlete);
+    renderGoals(d.page.sections, d.athlete);
+    renderPrinciples(d.page.sections, d.page.updated);
+  } catch (e) { fail('Could not load your data. Try again in a minute.'); }
+}
+
+const pager = $('pager'), dots = [...$('dots').children];
+dots.forEach(b => b.onclick = () => pager.scrollTo({ left: b.dataset.i * pager.clientWidth, behavior: 'smooth' }));
+pager.addEventListener('scroll', () => {
+  const i = Math.round(pager.scrollLeft / pager.clientWidth);
+  dots.forEach((b, j) => b.classList.toggle('on', i === j));
+}, { passive: true });
+
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  try { tg.setHeaderColor('#c7a9b5'); tg.setBackgroundColor('#5f7789'); tg.setBottomBarColor && tg.setBottomBarColor('#5f7789'); } catch (e) {}
+}
+load();
+</script>
+</body>
+</html>
