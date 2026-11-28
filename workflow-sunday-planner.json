@@ -3,12 +3,12 @@
     "name": "Coach Tri - Sunday Planner",
     "description": null,
     "active": true,
-    "activeVersionId": "eefae260-31c9-42fb-8fb4-bce4447313b0",
+    "activeVersionId": "7b4b7f36-671c-4a17-9d40-ef31fde15b22",
     "createdAt": "2026-11-08T07:23:09.185Z",
-    "updatedAt": "2026-11-28T20:57:19.290Z",
+    "updatedAt": "2026-11-28T22:22:28.315Z",
     "isArchived": false,
-    "versionId": "eefae260-31c9-42fb-8fb4-bce4447313b0",
-    "versionCounter": 11,
+    "versionId": "7b4b7f36-671c-4a17-9d40-ef31fde15b22",
+    "versionCounter": 12,
     "sourceWorkflowId": null,
     "triggerCount": 1,
     "nodes": [
@@ -362,7 +362,7 @@
                 360
             ],
             "parameters": {
-                "command": "/opt/workbench/coros-watch-sync.py",
+                "command": "/opt/workbench/coros-bin/watch_sync.py",
                 "cwd": "/",
                 "authentication": "privateKey"
             },
@@ -572,7 +572,7 @@
         }
     ],
     "activeVersion": {
-        "versionId": "eefae260-31c9-42fb-8fb4-bce4447313b0",
+        "versionId": "7b4b7f36-671c-4a17-9d40-ef31fde15b22",
         "workflowId": "lUcAtn2oxCPkNkJ1",
         "nodes": [
             {
@@ -925,7 +925,7 @@
                     360
                 ],
                 "parameters": {
-                    "command": "/opt/workbench/coros-watch-sync.py",
+                    "command": "/opt/workbench/coros-bin/watch_sync.py",
                     "cwd": "/",
                     "authentication": "privateKey"
                 },
@@ -1097,16 +1097,16 @@
         "name": null,
         "description": null,
         "autosaved": false,
-        "createdAt": "2026-11-28T20:57:19.292Z",
-        "updatedAt": "2026-11-28T20:57:19.292Z",
+        "createdAt": "2026-11-28T22:22:28.317Z",
+        "updatedAt": "2026-11-28T22:22:28.317Z",
         "workflowPublishHistory": [
             {
-                "id": 223,
+                "id": 231,
                 "workflowId": "lUcAtn2oxCPkNkJ1",
-                "versionId": "eefae260-31c9-42fb-8fb4-bce4447313b0",
+                "versionId": "7b4b7f36-671c-4a17-9d40-ef31fde15b22",
                 "event": "activated",
                 "userId": "1eeb5302-877c-44fb-b514-cfbfc6605d51",
-                "createdAt": "2026-11-28T20:57:19.444Z"
+                "createdAt": "2026-11-28T22:22:28.551Z"
             }
         ]
     },

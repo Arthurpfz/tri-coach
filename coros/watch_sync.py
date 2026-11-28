@@ -12,6 +12,7 @@ import json, re, subprocess, sys, datetime as dt
 
 COROS = '/opt/workbench/coros.sh'
 STATE = '/opt/workbench/coros/watch-state.json'
+HISTORY = '/opt/workbench/coros/fitness-history.json'  # COROS fitness snapshots (Monthly Review, app)
 DB = 'tricoach-db-tricoach-db-1'
 LION, ERKNER = dt.date(2027, 5, 22), dt.date(2027, 9, 12)
 FIVE_K = [(dt.date(2027, 1, 31), 282), (dt.date(2027, 3, 31), 278), (LION, 275), (ERKNER, 270)]
@@ -40,6 +41,29 @@ def targets(today, threshold):
     rp = 310 if today <= LION else 300
     k5 = next((p for d, p in FIVE_K if today <= d), FIVE_K[-1][1])
     return {'T': [threshold - 5, threshold + 5], 'RP': [rp - 5, rp + 5], 'K5': [k5 - 2, k5 + 6]}
+
+
+def library_ids():
+    lib = call('queryWorkoutLibrary', {'sportType': 1})
+    return dict(re.findall(r'^\d+\. (.+?) \[Running\].*?\n\s+Workout ID: (\d+)', lib, re.M))
+
+
+def save_snapshot(today, fitness):
+    """One snapshot per day: threshold pace, VO2max and race predictions (seconds)."""
+    goal_by, goal = next(((d, p) for d, p in FIVE_K if today <= d), FIVE_K[-1])
+    snap = {'date': today.isoformat(), 'goal_5k': goal, 'goal_5k_by': goal_by.isoformat()}
+    for key, label in (('threshold', 'Threshold Pace'), ('p5k', '5 km Prediction'), ('p10k', '10 km Prediction'), ('phm', 'Half Marathon Prediction')):
+        m = re.search(label + r': ([\d:]+)', fitness)
+        if m:
+            snap[key] = sum(int(v) * 60 ** i for i, v in enumerate(reversed(m.group(1).split(':'))))
+    m = re.search(r'VO2max: (\d+)', fitness)
+    if m:
+        snap['vo2max'] = int(m.group(1))
+    try:
+        hist = json.load(open(HISTORY))
+    except FileNotFoundError:
+        hist = []
+    json.dump(([h for h in hist if h['date'] != snap['date']] + [snap])[-104:], open(HISTORY, 'w'))
 
 
 def latest_css_test(since):
@@ -80,6 +104,7 @@ def main():
     out['fitness'] = ' · '.join(l.strip() for l in fitness.split('\n') if ':' in l)
     m = re.search(r'Threshold Pace: (\d+:\d\d)', fitness)
     threshold = secs(m.group(1)) if m else state.get('threshold', 310)
+    save_snapshot(today, fitness)
     state['threshold'] = threshold
 
     try:
@@ -92,8 +117,7 @@ def main():
         out['errors'].append(f'CSS test: {e}')
 
     want = targets(today, threshold)
-    lib = call('queryWorkoutLibrary', {'sportType': 1})
-    ids = dict(re.findall(r'^\d+\. (.+?) \[Running\].*?\n\s+Workout ID: (\d+)', lib, re.M))
+    ids = library_ids()
     for name, key in WORKOUTS.items():
         a, b = want[key]
         if state['paces'].get(name) == [a, b]:

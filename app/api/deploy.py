@@ -26,7 +26,7 @@ week = "={{ $today.startOf('week').toFormat('yyyy-MM-dd') }}"
 nodes = [
     node('Webhook', 'webhook', 2, 0, {"path": "coach-app", "httpMethod": "POST", "responseMode": "responseNode",
                                       "options": {"allowedOrigins": ORIGIN}}, webhookId="coach-app"),
-    node('Read Key And Page', 'ssh', 1, 200, {"command": "cat /opt/workbench/coach-app.key; printf '\\n---8<---\\n'; cat /opt/vault/wiki/triathlon-principles.md",
+    node('Read Key And Page', 'ssh', 1, 200, {"command": "cat /opt/workbench/coach-app.key; printf '\\n---8<---\\n'; cat /opt/vault/wiki/triathlon-principles.md; printf '\\n---8<---\\n'; cat /opt/workbench/coros/fitness-history.json 2>/dev/null",
                                               "cwd": "/", "authentication": "privateKey"}, credentials=SSH_CRED),
     node('Verify', 'code', 2, 400, {"mode": "runOnceForAllItems", "jsCode": js('verify.js')}),
     node('Allowed?', 'if', 2, 600, {"conditions": {"options": {"caseSensitive": True, "typeValidation": "strict"}, "combinator": "and",
@@ -34,7 +34,7 @@ nodes = [
     get('Get Athlete', 800, '/athletes/1'),
     get('Get Week Plan', 1000, '/weekly-plans', [("athlete_id", "1"), ("week_start_date", week)]),
     get('Get Week Sessions', 1200, '/sessions', [("athlete_id", "1"), ("date_from", week), ("limit", "100"), ("wrap", "1")]),
-    node('Build Payload', 'code', 2, 1400, {"mode": "runOnceForAllItems", "jsCode": js('payload.js')}),
+    node('Build Payload', 'code', 2, 1400, {"mode": "runOnceForAllItems", "jsCode": open(os.path.join(HERE, '../../coros/predictions.js')).read() + js('payload.js')}),
     node('Respond Data', 'respondToWebhook', 1.1, 1600, {"respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {}}),
     node('Respond 403', 'respondToWebhook', 1.1, 800, {"respondWith": "json", "responseBody": "={{ JSON.stringify({ error: $json.why }) }}",
                                                         "options": {"responseCode": 403}}),

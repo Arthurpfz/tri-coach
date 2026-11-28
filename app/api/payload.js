@@ -53,6 +53,13 @@ const sections = raw.replace(/^---[\s\S]*?\n---\n/, '').split(/^## /m).slice(1)
 const fp = String(athlete['Fitness Profile'] || '');
 const grab = re => (fp.match(re) || [])[1] || null;
 
+// COROS fitness history (weekly): latest snapshot, ~4 weeks earlier, gap to the 5K checkpoint
+let coros = null;
+try {
+  const p = predictions(JSON.parse($('Verify').first().json.history || '[]'));
+  if (p) coros = { ...p.now, ago: p.ago, gap: p.gap, gap_ago: p.gapAgo };
+} catch (e) {}
+
 return [{ json: {
   week: {
     start: plan ? plan['Week Start Date'] : $today.startOf('week').toFormat('yyyy-MM-dd'),
@@ -65,4 +72,5 @@ return [{ json: {
     tests: { css: grab(/CSS:\s*([\d:]+)/), run_threshold: grab(/Run Threshold:\s*([\d:]+)/), ftp: grab(/FTP:\s*(\d+)/) },
   },
   page: { updated, sections },
+  coros,
 } }];

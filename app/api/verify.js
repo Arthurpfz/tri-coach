@@ -1,7 +1,7 @@
 // Telegram Mini App auth: initData must be signed by our bot, for Arthur, and recent.
 // Key = HMAC_SHA256("WebAppData", bot_token), stored root-only in /opt/workbench/coach-app.key.
 const crypto = require('crypto');
-const [key, page = ''] = String($('Read Key And Page').first().json.stdout || '').split('\n---8<---\n');
+const [key, page = '', history = '[]'] = String($('Read Key And Page').first().json.stdout || '').split('\n---8<---\n');
 const initData = String(($('Webhook').first().json.body || {}).initData || '');
 const ATHLETE_TG_ID = 1865798034;
 const MAX_AGE_SEC = 6 * 3600;
@@ -22,4 +22,4 @@ try {
   else why = '';
 } catch (e) { why = 'invalid initData'; }
 
-return [{ json: { ok: !why, why, page: why ? '' : page } }];
+return [{ json: { ok: !why, why, page: why ? '' : page, history: why ? '[]' : history } }];

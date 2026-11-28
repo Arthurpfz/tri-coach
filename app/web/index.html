@@ -166,7 +166,25 @@ function renderWeek(w, a) {
   $('week').querySelectorAll('.row.tap').forEach(r => r.onclick = () => r.classList.toggle('open'));
 }
 
-function renderGoals(sections, a) {
+// seconds → m:ss or h:mm:ss
+const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+
+// COROS watch: predictions now and the change over ~4 weeks (lower time = better)
+function corosCard(c) {
+  if (!c || !c.p5k) return '';
+  const delta = (now, ago, unit = '') => ago == null || now == null ? '' : now === ago ? 'same as 4 wk ago'
+    : `${now < ago ? '▼' : '▲'} ${clock(Math.abs(now - ago))}${unit} vs 4 wk ago`;
+  const row = (sp, name, val, d) => `<div class="row"><div class="icon">${ic(sp, 20)}</div><div class="grow"><div class="sub">${name}</div>
+    <div class="now">${esc(val)}</div></div><span class="gap">${esc(d)}</span></div>`;
+  const ago = c.ago || {};
+  return card(`${ic('trend')} Watch predictions · ${fmtDate(new Date(c.date + 'T00:00'))}`,
+    row('run', '5K', `${clock(c.p5k)} · ${clock(c.p5k / 5)}/km`, delta(c.p5k, ago.p5k)) +
+    row('run', 'Half marathon', `${clock(c.phm)} · ${clock(c.phm / 21.0975)}/km`, delta(c.phm, ago.phm)) +
+    row('run', 'Threshold pace', `${clock(c.threshold)}/km`, delta(c.threshold, ago.threshold, '/km')) +
+    (c.gap != null ? `<p class="note">5K checkpoint ${clock(c.goal_5k * 5)} by ${fmtDate(new Date(c.goal_5k_by + 'T00:00'))}: ${c.gap > 0 ? clock(c.gap) + ' to find' : 'reached'}${c.gap_ago != null ? ` (4 wk ago: ${c.gap_ago > 0 ? clock(c.gap_ago) : 'reached'})` : ''}.</p>` : ''));
+}
+
+function renderGoals(sections, a, coros) {
   const s1 = sections.find(s => s.n === 1), s2 = sections.find(s => s.n === 2);
   if (!s1) { $('goals').innerHTML = card('', '<p class="note">Goals section not found.</p>'); return; }
   const splits = s1.blocks.find(b => b.type === 'table');
@@ -210,7 +228,7 @@ function renderGoals(sections, a) {
       const sec = t => { const [m, s] = String(t).split(':').map(Number); return m * 60 + s; };
       const lines = [
         ['swim', 'Swim CSS', a.tests.css, (col(/swim/i).match(/\d+:\d\d/) || [])[0], '/100m'],
-        ['run', '5K pace', a.tests.run_threshold, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
+        ['run', '5K pace (watch prediction)', coros && coros.p5k ? clock(coros.p5k / 5) : null, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
         ['bike', 'FTP', a.tests.ftp && a.tests.ftp + ' W', (col(/bike/i).match(/FTP\s*~?\s*(\d+)/i) || [])[1], ''],
       ].filter(l => l[2]);
       nowHtml = lines.map(([sp, name, now, goal, unit]) => {
@@ -229,6 +247,7 @@ function renderGoals(sections, a) {
     <header><h1>${a1 && colFor(a1.name) > 0 ? 'Sub-' + esc(target(colFor(a1.name))) : 'Goals'}</h1><p>${a1 ? esc(a1.name) + ' · ' + daysTo(a1.date) + ' days' : ''}</p></header>
     <div class="grid">${raceCards.join('')}</div>
     ${nowHtml}
+    ${corosCard(coros)}
     ${splitTable ? card(ic('timer') + ' Splits', splitTable) : ''}
     ${cpHtml ? card(ic('calendar') + ' Checkpoints', cpHtml) : ''}
     ${s2 ? card(ic('key') + ' ' + esc(s2.title), blocks(s2.blocks.filter(b => b.type === 'ul'))) : ''}
@@ -255,7 +274,7 @@ async function load() {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     renderWeek(d.week, d.athlete);
-    renderGoals(d.page.sections, d.athlete);
+    renderGoals(d.page.sections, d.athlete, d.coros);
     renderPrinciples(d.page.sections, d.page.updated);
   } catch (e) { fail('Could not load your data. Try again in a minute.'); }
 }
