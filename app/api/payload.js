@@ -1,7 +1,10 @@
 // Only what the app shows: never the raw athlete row (phone, Intervals.icu credentials).
 const athlete = $('Get Athlete').first().json;
-const plan = $('Get Week Plan').all().map(i => i.json).find(p => Array.isArray(p.sessions)) || null;
-const logged = ($('Get Week Sessions').first().json.sessions || []);
+const plans = $('Get Plans').all().map(i => i.json).filter(p => Array.isArray(p.sessions));
+const allLogged = $('Get Sessions').first().json.sessions || [];
+const monday = $today.startOf('week').toFormat('yyyy-MM-dd');
+const plan = plans.find(p => p['Week Start Date'] === monday) || null;
+const logged = allLogged.filter(x => (x.date || '') >= monday);
 
 const sport = s => {
   s = String(s || '').toLowerCase();
@@ -25,6 +28,28 @@ const sessions = (plan ? plan.sessions : []).map(p => {
 });
 const extras = done.filter(s => !used.has(s)).map(({ plan_session_id, ...s }) => s);
 const sum = a => a.reduce((t, x) => t + (Number(x.duration_min) || 0), 0);
+
+// Month: calendar weeks Monday → Sunday covering the whole month
+const iso = d => d.toFormat('yyyy-MM-dd');
+const mStart = $today.startOf('month'), mEnd = $today.endOf('month');
+const all = allLogged.map(x => ({ date: x.date, sport: sport(x.sport), duration_min: mins(x.duration_min), grade: x.grade || null }));
+const inMonth = all.filter(s => s.date >= iso(mStart) && s.date <= iso(mEnd));
+const weeks = [];
+for (let w = mStart.startOf('week'); w <= mEnd; w = w.plus({ weeks: 1 })) {
+  const p = plans.find(x => x['Week Start Date'] === iso(w));
+  weeks.push({ start: iso(w), planned_min: p ? sum(p.sessions.map(s => ({ duration_min: mins(s.duration_min) }))) : null,
+    done_min: sum(all.filter(s => s.date >= iso(w) && s.date < iso(w.plus({ weeks: 1 })))) });
+}
+const days = [];
+for (let d = mStart.startOf('week'); d <= mEnd.endOf('week'); d = d.plus({ days: 1 })) {
+  days.push({ date: iso(d), in_month: d.month === mStart.month, sessions: all.filter(s => s.date === iso(d)).map(({ date, ...s }) => s) });
+}
+const bySport = {};
+for (const s of inMonth) { const b = bySport[s.sport] || (bySport[s.sport] = { sport: s.sport, n: 0, min: 0 }); b.n++; b.min += s.duration_min; }
+const grades = {};
+for (const s of inMonth) if (s.grade) grades[s.grade] = (grades[s.grade] || 0) + 1;
+const month = { name: mStart.toFormat('LLLL yyyy'), start: iso(mStart), done_min: sum(inMonth), sessions: inMonth.length,
+  weeks, days, by_sport: Object.values(bySport).sort((a, b) => b.min - a.min), grades };
 
 // Principles page → sections of blocks (p, h3, ul, table)
 const raw = String($('Verify').first().json.page || '');
@@ -71,6 +96,7 @@ return [{ json: {
     race_name: athlete['Race Name'], race_date: athlete['Race Date'],
     tests: { css: grab(/CSS:\s*([\d:]+)/), run_threshold: grab(/Run Threshold:\s*([\d:]+)/), ftp: grab(/FTP:\s*(\d+)/) },
   },
+  month,
   page: { updated, sections },
   coros,
 } }];

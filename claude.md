@@ -676,6 +676,11 @@ This will show:
 
 ## Changelog
 
+### 2026-11-29 — App: Month tab
+- New tab between Week and Goals (tab bar now Week · Month · Goals · Principles, button padding 14 px so four fit on a 375 px phone): month name, sessions and time trained, Volume (avg per elapsed week), Grades (A/B/C/F counts), a Monday-first **calendar** (sport icons + grade per day, today outlined, other months dimmed), **weeks** done vs planned (bar), **by sport** (sessions, time).
+- API: `Get Week Plan` / `Get Week Sessions` replaced by `Get Sessions` (from the Monday of the week holding the 1st of the month, `limit` 400, covers this week too) → `Get Plans` (all weekly plans; one item each, so it runs after the single-item sessions call). `payload.js` picks this week's plan/sessions from them and builds `month` (numbers, sports, grades only).
+- Verified: live API response (Nov 2026: 12 sessions, 9:32, B 7 · C 5, 6 calendar weeks); tab rendered in Node against it; Netlify deploy live.
+
 ### 2026-11-29 — Rep check from the watch + COROS race predictions
 - **Deploy (all COROS scripts):** `install -m 700 coros/watch_sync.py coros/rep_check.py /opt/workbench/coros-bin/` (the Sunday Planner, Daily Checkin and Backfill call them there; the old `/opt/workbench/coros-watch-sync.py` is gone).
 - **Rep check (`coros/rep_check.py <activity start UTC>`):** Daily Checkin + Backfill run it via a new SSH node `COROS Rep Check` (after `Build Readiness`; command built from `Get Activity Details.start_date`, sanitised to `[0-9TZ:.-]`) and `Add Rep Check` (Code, per item) adds `repCheck` to the prompt data. It finds the COROS activity starting within 3 min (COROS names an activity after the watch workout it was started from), and for Threshold / Race Pace / 5K Pace / Long+RP / Brick Run compares each pace step's lap (lap group type 2, one lap per step; fallback: laps whose length fits the rep) with the target in `watch-state.json` (±3 s grace) → "Threshold: 4/5 reps on target (5:05-5:15/km); rep 5 slow 5:24." Treadmill (sport 101): reps counted, pace not graded (wrist pace without a foot pod). CSS 200s: each 200 m lap vs 2 × CSS ± 5 s. New prompt section WATCH WORKOUT REP CHECK: bullet 1 must state it.
