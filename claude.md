@@ -676,6 +676,16 @@ This will show:
 
 ## Changelog
 
+### 2026-11-28 (night) — Plan, /training, /goals, /principles: collapsible layout
+- Arthur: `/training` read as a wall of text. The plan builders (`Build Plan Telegram` in the Sunday Planner, `Format Training` in the Feedback Handler) now share one `planHtml` renderer and emit HTML directly (their Send nodes no longer run the generic formatter): header with session count + total time, Focus and every session description in `<blockquote expandable>` (shows ~3 lines, tap to expand), one bold title line per session (`Wed · Ride · 120 min  KEY`), blank line between sessions, decorative emoji dropped. Output is split into ≤ 3800-char messages between blocks.
+- `/principles`: each section's bullets sit in a collapsible quote; `/goals`: blank line between bullets, paragraphs over 160 chars collapsible.
+- Verified: real week plan + both pages accepted by Telegram `sendMessage` (silent test messages, deleted right after).
+
+### 2026-11-28 (evening) — Telegram HTML formatting on every coach message
+- One shared formatter, inlined into the text expression of 11 Send nodes (Daily Checkin, Backfill, Weekly Stats, Sunday Planner, Monthly Review, `/strikes`, `/training`, `/progress`, 🎓 Explain), all now `parse_mode: HTML`. It escapes `& < >` first, then adds `<b>` only: the title line, `Label:` line starts (`Grade:`, `Tomorrow:`, `🎯 Focus:`), the label of a bullet (text before an early `: ` or the last ` — ` in the first 60 chars, e.g. `KEY · Swim · 45min`), and short header lines (`📌 Pinned`) that sit above bullets or labels. Escape-first means LLM text can't produce invalid HTML. The expression contains no `}}` (that would end the n8n expression early).
+- `/goals` and `/principles` (`Format Page`) build their own HTML: page `**bold**` kept, the split-budget table as a monospace `<pre>` times grid + one pace line per course, checkpoint rows as a bold date + cells.
+- Verified: formatter unit-tested on real daily/plan/stats messages; the deployed Weekly Stats expression evaluated inside n8n via a temp workflow (deleted); `/goals` and `/principles` HTML accepted by Telegram `sendMessage` (silent test messages, deleted right after). All six workflows still active with `errorWorkflow`.
+
 ### 2026-11-28 (later) — `/goals` and `/principles` commands
 - Feedback Handler (`gAnJ0r3x0sFxqWxY`): new branch between `/progress` and `!feedback` reads the principles page live and sends it as plain text (no LLM, free). Both commands added to the CroissantTriBot menu via `setMyCommands`. Verified with a temp copy (fake trigger → SSH → Format Page, deleted after): `/goals` 2789 chars, `/principles` 3098 chars, one message each.
 

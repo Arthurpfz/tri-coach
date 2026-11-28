@@ -3,12 +3,12 @@
     "name": "Coach Tri - Sunday Planner",
     "description": null,
     "active": true,
-    "activeVersionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+    "activeVersionId": "c9533364-10d8-49a7-bc4c-48f2cc207d9a",
     "createdAt": "2026-11-08T07:23:09.185Z",
-    "updatedAt": "2026-11-27T21:31:55.865Z",
+    "updatedAt": "2026-11-28T17:13:44.834Z",
     "isArchived": false,
-    "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
-    "versionCounter": 5,
+    "versionId": "c9533364-10d8-49a7-bc4c-48f2cc207d9a",
+    "versionCounter": 7,
     "sourceWorkflowId": null,
     "triggerCount": 1,
     "nodes": [
@@ -153,9 +153,10 @@
             ],
             "parameters": {
                 "chatId": "1865798034",
-                "text": "={{ $('Build Plan Telegram').item.json.telegramText }}",
+                "text": "={{ $json.telegramText }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -236,7 +237,7 @@
                 200
             ],
             "parameters": {
-                "jsCode": "const plan = JSON.parse($('Parse Json').item.json.plan);\nconst sessions = plan.sessions || [];\nconst focus = plan.focus || '';\nconst dayOrder = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];\nconst pinned = sessions.filter(s => s.pinned_day);\nconst flex = sessions.filter(s => !s.pinned_day);\npinned.sort((a,b) => dayOrder.indexOf(a.pinned_day) - dayOrder.indexOf(b.pinned_day));\n\nconst fmt = s => '\u2022 ' +\n  (s.pinned_day ? s.pinned_day + ' \u2014 ' : '') +\n  s.label + ' \u00b7 ' + s.sport + ' \u00b7 ' + s.duration_min + 'min \u2014 ' + s.description;\n\nconst weekStart = DateTime.now().endOf('week').plus({ days: 1 }).toFormat('MMM d, yyyy');\nlet out = '\ud83d\udcc5 Training Plan | ' + weekStart + '\\n\\n\ud83c\udfaf Focus: ' + focus + '\\n\\n';\nif (pinned.length) out += '\ud83d\udccc Pinned\\n' + pinned.map(fmt).join('\\n') + '\\n\\n';\nif (flex.length) out += '\ud83d\udfe6 Flex pool\\n' + flex.map(fmt).join('\\n');\nconst ctlLine = $('Build Prompt Context').first().json.ctlLine;\nif (ctlLine && !ctlLine.startsWith('No CTL')) out += '\\n\\n\ud83d\udcc8 ' + ctlLine;\nif (plan.race_plan) out += '\\n\\n\ud83c\udfc1 Race plan\\n' + plan.race_plan;\nout += '\\n\\nGo crush it! \ud83d\ude80';\n\nreturn [{ json: { telegramText: out.trim() } }];"
+                "jsCode": "// Telegram HTML for a week plan: bold session title, description in a collapsible quote (tap to expand).\n// Returns messages of \u2264 3800 chars, split between blocks (Telegram caps a message at 4096).\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst quote = s => s ? '<blockquote expandable>' + esc(s) + '</blockquote>' : '';\nconst tag = l => /^KEY/.test(l) ? 'KEY' : /intensity/i.test(l) ? 'optional \u00b7 intensity' : 'optional \u00b7 easy';\nconst dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\nconst planHtml = ({ title, focus, sessions, extra = [] }) => {\n  const pinned = sessions.filter(s => s.pinned_day).sort((a, b) => dayOrder.indexOf(a.pinned_day) - dayOrder.indexOf(b.pinned_day));\n  const flex = sessions.filter(s => !s.pinned_day);\n  const one = s => '<b>' + (s.pinned_day ? esc(s.pinned_day) + ' \u00b7 ' : '') + esc(s.sport) + ' \u00b7 ' + esc(s.duration_min) + ' min</b>  <i>' + tag(s.label) + '</i>\\n' + quote(s.description);\n  const total = sessions.reduce((t, s) => t + (Number(s.duration_min) || 0), 0);\n  const blocks = ['<b>' + esc(title) + '</b>\\n' + sessions.length + ' sessions \u00b7 ' + Math.floor(total / 60) + 'h' + String(total % 60).padStart(2, '0')];\n  if (focus) blocks.push('<b>Focus</b>\\n' + quote(focus));\n  if (pinned.length) blocks.push('<b>\ud83d\udccc PINNED</b>', ...pinned.map(one));\n  if (flex.length) blocks.push('<b>FLEX POOL</b> \u00b7 pick your days', ...flex.map(one));\n  const chunks = [];\n  for (const b of blocks.concat(extra)) {\n    const last = chunks[chunks.length - 1];\n    if (last && (last + '\\n\\n' + b).length <= 3800) chunks[chunks.length - 1] = last + '\\n\\n' + b; else chunks.push(b);\n  }\n  return chunks;\n};\n\nconst plan = JSON.parse($('Parse Json').item.json.plan);\nconst extra = [];\nconst ctlLine = $('Build Prompt Context').first().json.ctlLine;\nif (ctlLine && !ctlLine.startsWith('No CTL')) extra.push('<i>\ud83d\udcc8 ' + esc(ctlLine) + '</i>');\nif (plan.race_plan) extra.push('<b>\ud83c\udfc1 RACE PLAN</b>\\n' + quote(plan.race_plan));\nconst title = '\ud83d\udcc5 Week of ' + DateTime.now().endOf('week').plus({ days: 1 }).toFormat('d MMM');\nreturn planHtml({ title, focus: plan.focus, sessions: plan.sessions || [], extra }).map(telegramText => ({ json: { telegramText } }));\n"
             }
         },
         {
@@ -537,7 +538,7 @@
         }
     ],
     "activeVersion": {
-        "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+        "versionId": "c9533364-10d8-49a7-bc4c-48f2cc207d9a",
         "workflowId": "lUcAtn2oxCPkNkJ1",
         "nodes": [
             {
@@ -681,9 +682,10 @@
                 ],
                 "parameters": {
                     "chatId": "1865798034",
-                    "text": "={{ $('Build Plan Telegram').item.json.telegramText }}",
+                    "text": "={{ $json.telegramText }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -764,7 +766,7 @@
                     200
                 ],
                 "parameters": {
-                    "jsCode": "const plan = JSON.parse($('Parse Json').item.json.plan);\nconst sessions = plan.sessions || [];\nconst focus = plan.focus || '';\nconst dayOrder = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];\nconst pinned = sessions.filter(s => s.pinned_day);\nconst flex = sessions.filter(s => !s.pinned_day);\npinned.sort((a,b) => dayOrder.indexOf(a.pinned_day) - dayOrder.indexOf(b.pinned_day));\n\nconst fmt = s => '\u2022 ' +\n  (s.pinned_day ? s.pinned_day + ' \u2014 ' : '') +\n  s.label + ' \u00b7 ' + s.sport + ' \u00b7 ' + s.duration_min + 'min \u2014 ' + s.description;\n\nconst weekStart = DateTime.now().endOf('week').plus({ days: 1 }).toFormat('MMM d, yyyy');\nlet out = '\ud83d\udcc5 Training Plan | ' + weekStart + '\\n\\n\ud83c\udfaf Focus: ' + focus + '\\n\\n';\nif (pinned.length) out += '\ud83d\udccc Pinned\\n' + pinned.map(fmt).join('\\n') + '\\n\\n';\nif (flex.length) out += '\ud83d\udfe6 Flex pool\\n' + flex.map(fmt).join('\\n');\nconst ctlLine = $('Build Prompt Context').first().json.ctlLine;\nif (ctlLine && !ctlLine.startsWith('No CTL')) out += '\\n\\n\ud83d\udcc8 ' + ctlLine;\nif (plan.race_plan) out += '\\n\\n\ud83c\udfc1 Race plan\\n' + plan.race_plan;\nout += '\\n\\nGo crush it! \ud83d\ude80';\n\nreturn [{ json: { telegramText: out.trim() } }];"
+                    "jsCode": "// Telegram HTML for a week plan: bold session title, description in a collapsible quote (tap to expand).\n// Returns messages of \u2264 3800 chars, split between blocks (Telegram caps a message at 4096).\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst quote = s => s ? '<blockquote expandable>' + esc(s) + '</blockquote>' : '';\nconst tag = l => /^KEY/.test(l) ? 'KEY' : /intensity/i.test(l) ? 'optional \u00b7 intensity' : 'optional \u00b7 easy';\nconst dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\nconst planHtml = ({ title, focus, sessions, extra = [] }) => {\n  const pinned = sessions.filter(s => s.pinned_day).sort((a, b) => dayOrder.indexOf(a.pinned_day) - dayOrder.indexOf(b.pinned_day));\n  const flex = sessions.filter(s => !s.pinned_day);\n  const one = s => '<b>' + (s.pinned_day ? esc(s.pinned_day) + ' \u00b7 ' : '') + esc(s.sport) + ' \u00b7 ' + esc(s.duration_min) + ' min</b>  <i>' + tag(s.label) + '</i>\\n' + quote(s.description);\n  const total = sessions.reduce((t, s) => t + (Number(s.duration_min) || 0), 0);\n  const blocks = ['<b>' + esc(title) + '</b>\\n' + sessions.length + ' sessions \u00b7 ' + Math.floor(total / 60) + 'h' + String(total % 60).padStart(2, '0')];\n  if (focus) blocks.push('<b>Focus</b>\\n' + quote(focus));\n  if (pinned.length) blocks.push('<b>\ud83d\udccc PINNED</b>', ...pinned.map(one));\n  if (flex.length) blocks.push('<b>FLEX POOL</b> \u00b7 pick your days', ...flex.map(one));\n  const chunks = [];\n  for (const b of blocks.concat(extra)) {\n    const last = chunks[chunks.length - 1];\n    if (last && (last + '\\n\\n' + b).length <= 3800) chunks[chunks.length - 1] = last + '\\n\\n' + b; else chunks.push(b);\n  }\n  return chunks;\n};\n\nconst plan = JSON.parse($('Parse Json').item.json.plan);\nconst extra = [];\nconst ctlLine = $('Build Prompt Context').first().json.ctlLine;\nif (ctlLine && !ctlLine.startsWith('No CTL')) extra.push('<i>\ud83d\udcc8 ' + esc(ctlLine) + '</i>');\nif (plan.race_plan) extra.push('<b>\ud83c\udfc1 RACE PLAN</b>\\n' + quote(plan.race_plan));\nconst title = '\ud83d\udcc5 Week of ' + DateTime.now().endOf('week').plus({ days: 1 }).toFormat('d MMM');\nreturn planHtml({ title, focus: plan.focus, sessions: plan.sessions || [], extra }).map(telegramText => ({ json: { telegramText } }));\n"
                 }
             },
             {
@@ -1027,16 +1029,16 @@
         "name": null,
         "description": null,
         "autosaved": false,
-        "createdAt": "2026-11-27T21:31:55.868Z",
-        "updatedAt": "2026-11-27T21:31:55.868Z",
+        "createdAt": "2026-11-28T17:13:44.857Z",
+        "updatedAt": "2026-11-28T17:13:44.857Z",
         "workflowPublishHistory": [
             {
-                "id": 172,
+                "id": 207,
                 "workflowId": "lUcAtn2oxCPkNkJ1",
-                "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+                "versionId": "c9533364-10d8-49a7-bc4c-48f2cc207d9a",
                 "event": "activated",
                 "userId": "1eeb5302-877c-44fb-b514-cfbfc6605d51",
-                "createdAt": "2026-11-27T21:31:56.019Z"
+                "createdAt": "2026-11-28T17:13:45.055Z"
             }
         ]
     },

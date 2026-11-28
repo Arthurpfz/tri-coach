@@ -3,12 +3,12 @@
     "name": "Coach Tri - Monthly Review",
     "description": null,
     "active": true,
-    "activeVersionId": "5a2394bb-f437-429d-8acc-fd62f50f59de",
+    "activeVersionId": "9d82ae7d-39ba-4c4d-9c1c-4f6b3fe85417",
     "createdAt": "2026-11-08T07:23:09.094Z",
-    "updatedAt": "2026-11-27T21:31:56.167Z",
+    "updatedAt": "2026-11-28T14:11:43.336Z",
     "isArchived": false,
-    "versionId": "5a2394bb-f437-429d-8acc-fd62f50f59de",
-    "versionCounter": 2,
+    "versionId": "9d82ae7d-39ba-4c4d-9c1c-4f6b3fe85417",
+    "versionCounter": 3,
     "sourceWorkflowId": null,
     "triggerCount": 1,
     "nodes": [
@@ -241,9 +241,10 @@
             ],
             "parameters": {
                 "chatId": "1865798034",
-                "text": "={{ $json.text }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -440,7 +441,7 @@
         }
     ],
     "activeVersion": {
-        "versionId": "5a2394bb-f437-429d-8acc-fd62f50f59de",
+        "versionId": "9d82ae7d-39ba-4c4d-9c1c-4f6b3fe85417",
         "workflowId": "AA2oAY6ZPu5i1c7I",
         "nodes": [
             {
@@ -672,9 +673,10 @@
                 ],
                 "parameters": {
                     "chatId": "1865798034",
-                    "text": "={{ $json.text }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -837,16 +839,16 @@
         "name": null,
         "description": null,
         "autosaved": false,
-        "createdAt": "2026-11-27T21:31:56.168Z",
-        "updatedAt": "2026-11-27T21:31:56.168Z",
+        "createdAt": "2026-11-28T14:11:43.337Z",
+        "updatedAt": "2026-11-28T14:11:43.337Z",
         "workflowPublishHistory": [
             {
-                "id": 174,
+                "id": 192,
                 "workflowId": "AA2oAY6ZPu5i1c7I",
-                "versionId": "5a2394bb-f437-429d-8acc-fd62f50f59de",
+                "versionId": "9d82ae7d-39ba-4c4d-9c1c-4f6b3fe85417",
                 "event": "activated",
                 "userId": "1eeb5302-877c-44fb-b514-cfbfc6605d51",
-                "createdAt": "2026-11-27T21:31:56.295Z"
+                "createdAt": "2026-11-28T14:11:43.504Z"
             }
         ]
     },
