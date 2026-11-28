@@ -3,12 +3,12 @@
     "name": "Coach Tri - Sunday Planner",
     "description": null,
     "active": true,
-    "activeVersionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+    "activeVersionId": "8ce64261-b28c-4697-aa3d-0139ef921cde",
     "createdAt": "2026-11-08T07:23:09.185Z",
-    "updatedAt": "2026-11-27T21:31:55.865Z",
+    "updatedAt": "2026-11-28T14:11:42.987Z",
     "isArchived": false,
-    "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
-    "versionCounter": 5,
+    "versionId": "8ce64261-b28c-4697-aa3d-0139ef921cde",
+    "versionCounter": 6,
     "sourceWorkflowId": null,
     "triggerCount": 1,
     "nodes": [
@@ -153,9 +153,10 @@
             ],
             "parameters": {
                 "chatId": "1865798034",
-                "text": "={{ $('Build Plan Telegram').item.json.telegramText }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($('Build Plan Telegram').item.json.telegramText) }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -537,7 +538,7 @@
         }
     ],
     "activeVersion": {
-        "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+        "versionId": "8ce64261-b28c-4697-aa3d-0139ef921cde",
         "workflowId": "lUcAtn2oxCPkNkJ1",
         "nodes": [
             {
@@ -681,9 +682,10 @@
                 ],
                 "parameters": {
                     "chatId": "1865798034",
-                    "text": "={{ $('Build Plan Telegram').item.json.telegramText }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($('Build Plan Telegram').item.json.telegramText) }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -1027,16 +1029,16 @@
         "name": null,
         "description": null,
         "autosaved": false,
-        "createdAt": "2026-11-27T21:31:55.868Z",
-        "updatedAt": "2026-11-27T21:31:55.868Z",
+        "createdAt": "2026-11-28T14:11:42.988Z",
+        "updatedAt": "2026-11-28T14:11:42.988Z",
         "workflowPublishHistory": [
             {
-                "id": 172,
+                "id": 190,
                 "workflowId": "lUcAtn2oxCPkNkJ1",
-                "versionId": "3a6ce3c3-1b22-45c8-ac40-860fe30df8c1",
+                "versionId": "8ce64261-b28c-4697-aa3d-0139ef921cde",
                 "event": "activated",
                 "userId": "1eeb5302-877c-44fb-b514-cfbfc6605d51",
-                "createdAt": "2026-11-27T21:31:56.019Z"
+                "createdAt": "2026-11-28T14:11:43.118Z"
             }
         ]
     },

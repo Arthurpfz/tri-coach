@@ -676,6 +676,11 @@ This will show:
 
 ## Changelog
 
+### 2026-11-28 (evening) — Telegram HTML formatting on every coach message
+- One shared formatter, inlined into the text expression of 11 Send nodes (Daily Checkin, Backfill, Weekly Stats, Sunday Planner, Monthly Review, `/strikes`, `/training`, `/progress`, 🎓 Explain), all now `parse_mode: HTML`. It escapes `& < >` first, then adds `<b>` only: the title line, `Label:` line starts (`Grade:`, `Tomorrow:`, `🎯 Focus:`), the label of a bullet (text before an early `: ` or the last ` — ` in the first 60 chars, e.g. `KEY · Swim · 45min`), and short header lines (`📌 Pinned`) that sit above bullets or labels. Escape-first means LLM text can't produce invalid HTML. The expression contains no `}}` (that would end the n8n expression early).
+- `/goals` and `/principles` (`Format Page`) build their own HTML: page `**bold**` kept, the split-budget table as a monospace `<pre>` times grid + one pace line per course, checkpoint rows as a bold date + cells.
+- Verified: formatter unit-tested on real daily/plan/stats messages; the deployed Weekly Stats expression evaluated inside n8n via a temp workflow (deleted); `/goals` and `/principles` HTML accepted by Telegram `sendMessage` (silent test messages, deleted right after). All six workflows still active with `errorWorkflow`.
+
 ### 2026-11-28 (later) — `/goals` and `/principles` commands
 - Feedback Handler (`gAnJ0r3x0sFxqWxY`): new branch between `/progress` and `!feedback` reads the principles page live and sends it as plain text (no LLM, free). Both commands added to the CroissantTriBot menu via `setMyCommands`. Verified with a temp copy (fake trigger → SSH → Format Page, deleted after): `/goals` 2789 chars, `/principles` 3098 chars, one message each.
 

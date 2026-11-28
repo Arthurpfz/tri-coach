@@ -3,12 +3,12 @@
     "name": "Coach Tri - Feedback Handler",
     "description": null,
     "active": true,
-    "activeVersionId": "86b4e2d2-15d7-4c43-a96b-bf689c6f8bb4",
+    "activeVersionId": "95c04385-24c4-4611-b095-fa1097386a9b",
     "createdAt": "2026-11-08T07:23:09.166Z",
-    "updatedAt": "2026-11-28T05:54:42.542Z",
+    "updatedAt": "2026-11-28T14:11:42.300Z",
     "isArchived": false,
-    "versionId": "86b4e2d2-15d7-4c43-a96b-bf689c6f8bb4",
-    "versionCounter": 2,
+    "versionId": "95c04385-24c4-4611-b095-fa1097386a9b",
+    "versionCounter": 3,
     "sourceWorkflowId": null,
     "triggerCount": 1,
     "nodes": [
@@ -442,9 +442,10 @@
             ],
             "parameters": {
                 "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                "text": "={{ $json.text }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -548,9 +549,10 @@
             ],
             "parameters": {
                 "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                "text": "={{ $json.text }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -829,9 +831,10 @@
             ],
             "parameters": {
                 "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                "text": "={{ $('Format Progress').first().json.scoreboard + '\\n\\n\ud83e\udde0 ' + ($json.text || '').trim() }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($('Format Progress').first().json.scoreboard + '\\n\\n\ud83e\udde0 ' + ($json.text || '').trim()) }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -1088,10 +1091,11 @@
             ],
             "parameters": {
                 "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id.toString() }}",
-                "text": "={{ ($json.text || '').trim() }}",
+                "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })(($json.text || '').trim()) }}",
                 "additionalFields": {
                     "appendAttribution": false,
-                    "reply_to_message_id": "={{ $('Telegram Trigger').item.json.callback_query.message.message_id }}"
+                    "reply_to_message_id": "={{ $('Telegram Trigger').item.json.callback_query.message.message_id }}",
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -1200,12 +1204,13 @@
             ],
             "parameters": {
                 "mode": "runOnceForAllItems",
-                "jsCode": "// /goals \u2192 sections 1-2 of the principles page, /principles \u2192 sections 3-6. Plain-text Telegram.\nconst cmd = ($('Telegram Trigger').first().json.message.text || '').trim().toLowerCase();\nconst isGoals = cmd.startsWith('/goals');\nconst raw = String($('Read Principles Page').first().json.stdout || '');\nconst updated = (raw.match(/^updated:\\s*'?([\\d-]+)/m) || [])[1] || '?';\nconst body = raw.replace(/^---[\\s\\S]*?\\n---\\n/, '');\nconst wanted = isGoals ? ['1', '2'] : ['3', '4', '5', '6'];\nconst sections = body.split(/^## /m).slice(1).filter(s => wanted.includes(s.split('.')[0]));\n\nconst clean = s => s.replace(/\\*\\*/g, '').replace(/\\[\\[[^\\]|]*\\|([^\\]]+)\\]\\]/g, '$1').replace(/\\[\\[([^\\]]+)\\]\\]/g, '$1');\nconst render = sec => {\n  const lines = clean(sec).split('\\n');\n  const out = ['\u25aa\ufe0f ' + lines.shift().replace(/^\\d+\\.\\s*/, '').toUpperCase()];\n  let header = null;\n  for (const l of lines) {\n    if (/^\\|[-\\s|]+\\|$/.test(l)) continue;                 // table separator\n    if (l.startsWith('|')) {\n      const cells = l.split('|').slice(1, -1).map(c => c.trim());\n      if (!header) { header = cells; continue; }\n      out.push('\u2022 ' + cells[0] + ': ' + cells.slice(1).map((c, i) => header[i + 1] + ' ' + c).join(' / '));\n      continue;\n    }\n    header = null;\n    if (l.startsWith('### ')) out.push('', l.slice(4) + ':');\n    else if (l.startsWith('- ')) out.push('\u2022 ' + l.slice(2));\n    else out.push(l);\n  }\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n};\n\nif (!sections.length) {\n  return [{ json: { text: '\u26a0\ufe0f Could not read the principles page (vault \u203a triathlon-principles).' } }];\n}\nconst title = isGoals ? '\ud83c\udfaf My goals' : '\ud83d\udcdc My principles';\nconst parts = [title + ' (updated ' + updated + ')', ...sections.map(render), 'Edit in Obsidian: triathlon-principles'];\n\n// Telegram caps a message at 4096 chars: pack sections into chunks, split long ones by paragraph\nconst chunks = [];\nlet cur = '';\nfor (const p of parts.flatMap(p => p.length > 3800 ? p.split('\\n\\n') : [p])) {\n  if (cur && (cur + '\\n\\n' + p).length > 3800) { chunks.push(cur); cur = p; }\n  else cur = cur ? cur + '\\n\\n' + p : p;\n}\nif (cur) chunks.push(cur);\nreturn chunks.map(text => ({ json: { text } }));\n"
+                "jsCode": "// /goals \u2192 sections 1-2 of the principles page, /principles \u2192 sections 3-6. Telegram HTML.\nconst cmd = ($('Telegram Trigger').first().json.message.text || '').trim().toLowerCase();\nconst isGoals = cmd.startsWith('/goals');\nconst raw = String($('Read Principles Page').first().json.stdout || '');\nconst updated = (raw.match(/^updated:\\s*'?([\\d-]+)/m) || [])[1] || '?';\nconst body = raw.replace(/^---[\\s\\S]*?\\n---\\n/, '');\nconst wanted = isGoals ? ['1', '2'] : ['3', '4', '5', '6'];\nconst sections = body.split(/^## /m).slice(1).filter(s => wanted.includes(s.split('.')[0]));\n\nconst esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst inline = s => esc(s.replace(/\\[\\[[^\\]|]*\\|([^\\]]+)\\]\\]/g, '$1').replace(/\\[\\[([^\\]]+)\\]\\]/g, '$1'))\n  .replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>');\nconst plain = s => s.replace(/\\*\\*/g, '').trim();\n\n// Split-budget table (first header cell \"Leg\") \u2192 monospace times table + one pace line per course\nconst legTable = rows => {\n  const head = rows[0].slice(1).map(h => (h.match(/\\b(19|20)\\d\\d\\b/) || [h.replace(/\\s*\\(.*\\)/, '')])[0]);\n  const body = rows.slice(1).map(r => r.map(plain));\n  const time = c => c.includes('\u00b7') ? c.split('\u00b7').pop().trim() : c;\n  const pace = c => c.includes('\u00b7') ? c.split('\u00b7')[0].trim().replace(/\\s+/g, '') : '';\n  const grid = [['', ...head], ...body.map(r => [r[0].split(' ')[0].replace('T1', 'T1+T2'), ...r.slice(1).map(time)])];\n  const w = grid[0].map((_, i) => Math.max(...grid.map(r => (r[i] || '').length)));\n  const pre = grid.map(r => r.map((c, i) => i ? c.padStart(w[i]) : c.padEnd(w[i])).join('  ')).join('\\n');\n  const paces = head.slice(0, -1).map((h, i) => '<b>' + esc(h) + ' pace:</b> ' +\n    body.filter(r => pace(r[i + 1])).map(r => r[0].split(' ')[0].toLowerCase() + ' ' + esc(pace(r[i + 1]))).join(' \u00b7 '));\n  return ['<pre>' + esc(pre) + '</pre>', ...paces];\n};\n// Any other table (checkpoints) \u2192 one bold row title + its cells\nconst rowTable = rows => rows.slice(1).map(r => '<b>' + inline(r[0]) + '</b>\\n' +\n  r.slice(1).map((c, i) => (/^other$/i.test(rows[0][i + 1]) ? '' : esc(rows[0][i + 1]) + ' ') + inline(c)).join(' \u00b7 '));\n\nconst render = sec => {\n  const lines = sec.split('\\n');\n  const out = ['<b>\u25aa\ufe0f ' + esc(plain(lines.shift().replace(/^\\d+\\.\\s*/, ''))).toUpperCase() + '</b>'];\n  let table = [];\n  const flush = () => {\n    if (!table.length) return;\n    out.push(...(/^leg$/i.test(table[0][0]) ? legTable(table) : rowTable(table)), '');\n    table = [];\n  };\n  for (const l of lines) {\n    if (/^\\|[-\\s|]+\\|$/.test(l)) continue;\n    if (l.startsWith('|')) { table.push(l.split('|').slice(1, -1).map(c => c.trim())); continue; }\n    flush();\n    if (l.startsWith('### ')) out.push('<b>' + inline(l.slice(4)) + '</b>');\n    else if (l.startsWith('- ')) out.push('\u2022 ' + inline(l.slice(2)));\n    else out.push(inline(l));\n  }\n  flush();\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n};\n\nif (!sections.length) {\n  return [{ json: { text: '\u26a0\ufe0f Could not read the principles page (vault \u203a triathlon-principles).' } }];\n}\nconst title = '<b>' + (isGoals ? '\ud83c\udfaf My goals' : '\ud83d\udcdc My principles') + '</b> \u00b7 updated ' + updated;\nconst parts = [title, ...sections.map(render), '<i>Edit in Obsidian: triathlon-principles</i>'];\n\n// Telegram caps a message at 4096 chars: pack sections into chunks (a section is never split mid-tag)\nconst chunks = [];\nlet cur = '';\nfor (const p of parts) {\n  if (cur && (cur + '\\n\\n' + p).length > 3800) { chunks.push(cur); cur = p; }\n  else cur = cur ? cur + '\\n\\n' + p : p;\n}\nif (cur) chunks.push(cur);\nreturn chunks.map(text => ({ json: { text } }));\n"
             }
         },
         {
             "id": "send-page",
             "name": "Send Page",
+            "webhookId": "06934d91-c2a3-48db-b6ca-08e3c2380438",
             "type": "n8n-nodes-base.telegram",
             "typeVersion": 1.2,
             "position": [
@@ -1216,7 +1221,8 @@
                 "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id.toString() }}",
                 "text": "={{ $json.text }}",
                 "additionalFields": {
-                    "appendAttribution": false
+                    "appendAttribution": false,
+                    "parse_mode": "HTML"
                 }
             },
             "credentials": {
@@ -1224,8 +1230,7 @@
                     "id": "9IpAp35yJmIQJpeA",
                     "name": "Telegram account"
                 }
-            },
-            "webhookId": "06934d91-c2a3-48db-b6ca-08e3c2380438"
+            }
         }
     ],
     "connections": {
@@ -1732,7 +1737,7 @@
         }
     ],
     "activeVersion": {
-        "versionId": "86b4e2d2-15d7-4c43-a96b-bf689c6f8bb4",
+        "versionId": "95c04385-24c4-4611-b095-fa1097386a9b",
         "workflowId": "gAnJ0r3x0sFxqWxY",
         "nodes": [
             {
@@ -2165,9 +2170,10 @@
                 ],
                 "parameters": {
                     "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                    "text": "={{ $json.text }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -2271,9 +2277,10 @@
                 ],
                 "parameters": {
                     "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                    "text": "={{ $json.text }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($json.text) }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -2552,9 +2559,10 @@
                 ],
                 "parameters": {
                     "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
-                    "text": "={{ $('Format Progress').first().json.scoreboard + '\\n\\n\ud83e\udde0 ' + ($json.text || '').trim() }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })($('Format Progress').first().json.scoreboard + '\\n\\n\ud83e\udde0 ' + ($json.text || '').trim()) }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -2811,10 +2819,11 @@
                 ],
                 "parameters": {
                     "chatId": "={{ $('Telegram Trigger').item.json.callback_query.message.chat.id.toString() }}",
-                    "text": "={{ ($json.text || '').trim() }}",
+                    "text": "={{ (t => { const e = String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\\n'); const lab = /^([^:\u2022]{2,22}):(\\s)/; const isLab = l => lab.test(l) || /^\\s*\u2022/.test(l); return e.map((l, i) => { const b = l.match(/^(\\s*\u2022\\s*)(.*)$/); if (b) { const s = b[2]; let k = -1; const c = s.indexOf(': '); if (c > 1 && c <= 30) k = c; else { const d = s.lastIndexOf(' \u2014 ', 60); if (d > 1) k = d; } if (k > 0 && s.slice(0, k).indexOf('. ') < 0) return b[1] + '<b>' + s.slice(0, k) + '</b>' + s.slice(k); return l; } if (i === 0 && l.trim()) return '<b>' + l + '</b>'; const m = l.match(lab); if (m) return '<b>' + m[1] + ':</b>' + l.slice(m[1].length + 1); if (l.trim() && l.length <= 60 && (i === 0 || !e[i - 1].trim()) && e[i + 1] && isLab(e[i + 1])) return '<b>' + l + '</b>'; return l; }).join('\\n'); })(($json.text || '').trim()) }}",
                     "additionalFields": {
                         "appendAttribution": false,
-                        "reply_to_message_id": "={{ $('Telegram Trigger').item.json.callback_query.message.message_id }}"
+                        "reply_to_message_id": "={{ $('Telegram Trigger').item.json.callback_query.message.message_id }}",
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -2923,12 +2932,13 @@
                 ],
                 "parameters": {
                     "mode": "runOnceForAllItems",
-                    "jsCode": "// /goals \u2192 sections 1-2 of the principles page, /principles \u2192 sections 3-6. Plain-text Telegram.\nconst cmd = ($('Telegram Trigger').first().json.message.text || '').trim().toLowerCase();\nconst isGoals = cmd.startsWith('/goals');\nconst raw = String($('Read Principles Page').first().json.stdout || '');\nconst updated = (raw.match(/^updated:\\s*'?([\\d-]+)/m) || [])[1] || '?';\nconst body = raw.replace(/^---[\\s\\S]*?\\n---\\n/, '');\nconst wanted = isGoals ? ['1', '2'] : ['3', '4', '5', '6'];\nconst sections = body.split(/^## /m).slice(1).filter(s => wanted.includes(s.split('.')[0]));\n\nconst clean = s => s.replace(/\\*\\*/g, '').replace(/\\[\\[[^\\]|]*\\|([^\\]]+)\\]\\]/g, '$1').replace(/\\[\\[([^\\]]+)\\]\\]/g, '$1');\nconst render = sec => {\n  const lines = clean(sec).split('\\n');\n  const out = ['\u25aa\ufe0f ' + lines.shift().replace(/^\\d+\\.\\s*/, '').toUpperCase()];\n  let header = null;\n  for (const l of lines) {\n    if (/^\\|[-\\s|]+\\|$/.test(l)) continue;                 // table separator\n    if (l.startsWith('|')) {\n      const cells = l.split('|').slice(1, -1).map(c => c.trim());\n      if (!header) { header = cells; continue; }\n      out.push('\u2022 ' + cells[0] + ': ' + cells.slice(1).map((c, i) => header[i + 1] + ' ' + c).join(' / '));\n      continue;\n    }\n    header = null;\n    if (l.startsWith('### ')) out.push('', l.slice(4) + ':');\n    else if (l.startsWith('- ')) out.push('\u2022 ' + l.slice(2));\n    else out.push(l);\n  }\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n};\n\nif (!sections.length) {\n  return [{ json: { text: '\u26a0\ufe0f Could not read the principles page (vault \u203a triathlon-principles).' } }];\n}\nconst title = isGoals ? '\ud83c\udfaf My goals' : '\ud83d\udcdc My principles';\nconst parts = [title + ' (updated ' + updated + ')', ...sections.map(render), 'Edit in Obsidian: triathlon-principles'];\n\n// Telegram caps a message at 4096 chars: pack sections into chunks, split long ones by paragraph\nconst chunks = [];\nlet cur = '';\nfor (const p of parts.flatMap(p => p.length > 3800 ? p.split('\\n\\n') : [p])) {\n  if (cur && (cur + '\\n\\n' + p).length > 3800) { chunks.push(cur); cur = p; }\n  else cur = cur ? cur + '\\n\\n' + p : p;\n}\nif (cur) chunks.push(cur);\nreturn chunks.map(text => ({ json: { text } }));\n"
+                    "jsCode": "// /goals \u2192 sections 1-2 of the principles page, /principles \u2192 sections 3-6. Telegram HTML.\nconst cmd = ($('Telegram Trigger').first().json.message.text || '').trim().toLowerCase();\nconst isGoals = cmd.startsWith('/goals');\nconst raw = String($('Read Principles Page').first().json.stdout || '');\nconst updated = (raw.match(/^updated:\\s*'?([\\d-]+)/m) || [])[1] || '?';\nconst body = raw.replace(/^---[\\s\\S]*?\\n---\\n/, '');\nconst wanted = isGoals ? ['1', '2'] : ['3', '4', '5', '6'];\nconst sections = body.split(/^## /m).slice(1).filter(s => wanted.includes(s.split('.')[0]));\n\nconst esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst inline = s => esc(s.replace(/\\[\\[[^\\]|]*\\|([^\\]]+)\\]\\]/g, '$1').replace(/\\[\\[([^\\]]+)\\]\\]/g, '$1'))\n  .replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>');\nconst plain = s => s.replace(/\\*\\*/g, '').trim();\n\n// Split-budget table (first header cell \"Leg\") \u2192 monospace times table + one pace line per course\nconst legTable = rows => {\n  const head = rows[0].slice(1).map(h => (h.match(/\\b(19|20)\\d\\d\\b/) || [h.replace(/\\s*\\(.*\\)/, '')])[0]);\n  const body = rows.slice(1).map(r => r.map(plain));\n  const time = c => c.includes('\u00b7') ? c.split('\u00b7').pop().trim() : c;\n  const pace = c => c.includes('\u00b7') ? c.split('\u00b7')[0].trim().replace(/\\s+/g, '') : '';\n  const grid = [['', ...head], ...body.map(r => [r[0].split(' ')[0].replace('T1', 'T1+T2'), ...r.slice(1).map(time)])];\n  const w = grid[0].map((_, i) => Math.max(...grid.map(r => (r[i] || '').length)));\n  const pre = grid.map(r => r.map((c, i) => i ? c.padStart(w[i]) : c.padEnd(w[i])).join('  ')).join('\\n');\n  const paces = head.slice(0, -1).map((h, i) => '<b>' + esc(h) + ' pace:</b> ' +\n    body.filter(r => pace(r[i + 1])).map(r => r[0].split(' ')[0].toLowerCase() + ' ' + esc(pace(r[i + 1]))).join(' \u00b7 '));\n  return ['<pre>' + esc(pre) + '</pre>', ...paces];\n};\n// Any other table (checkpoints) \u2192 one bold row title + its cells\nconst rowTable = rows => rows.slice(1).map(r => '<b>' + inline(r[0]) + '</b>\\n' +\n  r.slice(1).map((c, i) => (/^other$/i.test(rows[0][i + 1]) ? '' : esc(rows[0][i + 1]) + ' ') + inline(c)).join(' \u00b7 '));\n\nconst render = sec => {\n  const lines = sec.split('\\n');\n  const out = ['<b>\u25aa\ufe0f ' + esc(plain(lines.shift().replace(/^\\d+\\.\\s*/, ''))).toUpperCase() + '</b>'];\n  let table = [];\n  const flush = () => {\n    if (!table.length) return;\n    out.push(...(/^leg$/i.test(table[0][0]) ? legTable(table) : rowTable(table)), '');\n    table = [];\n  };\n  for (const l of lines) {\n    if (/^\\|[-\\s|]+\\|$/.test(l)) continue;\n    if (l.startsWith('|')) { table.push(l.split('|').slice(1, -1).map(c => c.trim())); continue; }\n    flush();\n    if (l.startsWith('### ')) out.push('<b>' + inline(l.slice(4)) + '</b>');\n    else if (l.startsWith('- ')) out.push('\u2022 ' + inline(l.slice(2)));\n    else out.push(inline(l));\n  }\n  flush();\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n};\n\nif (!sections.length) {\n  return [{ json: { text: '\u26a0\ufe0f Could not read the principles page (vault \u203a triathlon-principles).' } }];\n}\nconst title = '<b>' + (isGoals ? '\ud83c\udfaf My goals' : '\ud83d\udcdc My principles') + '</b> \u00b7 updated ' + updated;\nconst parts = [title, ...sections.map(render), '<i>Edit in Obsidian: triathlon-principles</i>'];\n\n// Telegram caps a message at 4096 chars: pack sections into chunks (a section is never split mid-tag)\nconst chunks = [];\nlet cur = '';\nfor (const p of parts) {\n  if (cur && (cur + '\\n\\n' + p).length > 3800) { chunks.push(cur); cur = p; }\n  else cur = cur ? cur + '\\n\\n' + p : p;\n}\nif (cur) chunks.push(cur);\nreturn chunks.map(text => ({ json: { text } }));\n"
                 }
             },
             {
                 "id": "send-page",
                 "name": "Send Page",
+                "webhookId": "06934d91-c2a3-48db-b6ca-08e3c2380438",
                 "type": "n8n-nodes-base.telegram",
                 "typeVersion": 1.2,
                 "position": [
@@ -2939,7 +2949,8 @@
                     "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id.toString() }}",
                     "text": "={{ $json.text }}",
                     "additionalFields": {
-                        "appendAttribution": false
+                        "appendAttribution": false,
+                        "parse_mode": "HTML"
                     }
                 },
                 "credentials": {
@@ -2947,8 +2958,7 @@
                         "id": "9IpAp35yJmIQJpeA",
                         "name": "Telegram account"
                     }
-                },
-                "webhookId": "06934d91-c2a3-48db-b6ca-08e3c2380438"
+                }
             }
         ],
         "connections": {
@@ -3429,16 +3439,16 @@
         "name": null,
         "description": null,
         "autosaved": false,
-        "createdAt": "2026-11-28T05:54:42.546Z",
-        "updatedAt": "2026-11-28T05:54:42.546Z",
+        "createdAt": "2026-11-28T14:11:42.303Z",
+        "updatedAt": "2026-11-28T14:11:42.303Z",
         "workflowPublishHistory": [
             {
-                "id": 176,
+                "id": 186,
                 "workflowId": "gAnJ0r3x0sFxqWxY",
-                "versionId": "86b4e2d2-15d7-4c43-a96b-bf689c6f8bb4",
+                "versionId": "95c04385-24c4-4611-b095-fa1097386a9b",
                 "event": "activated",
                 "userId": "1eeb5302-877c-44fb-b514-cfbfc6605d51",
-                "createdAt": "2026-11-28T05:54:42.735Z"
+                "createdAt": "2026-11-28T14:11:42.457Z"
             }
         ]
     },
