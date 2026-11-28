@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Croissant Coach</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --top: #c7a9b5; --mid: #93a9b8; --bottom: #5f7789;
+    --card: rgba(255, 255, 255, .14); --line: rgba(255, 255, 255, .22);
+    --t1: #fff; --t2: rgba(255, 255, 255, .72); --t3: rgba(255, 255, 255, .5);
+    --safe-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --safe-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    color: var(--t1); background: linear-gradient(180deg, var(--top) 0%, var(--mid) 45%, var(--bottom) 100%) fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  .pager { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .pager::-webkit-scrollbar, .page::-webkit-scrollbar { display: none; }
+  .page {
+    flex: 0 0 100%; height: 100%; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; scrollbar-width: none;
+    padding: calc(var(--safe-top) + 28px) 16px calc(var(--safe-bottom) + 130px); overscroll-behavior: contain;
+  }
+  header { text-align: center; margin: 4px 0 22px; text-shadow: 0 1px 12px rgba(60, 70, 90, .18); }
+  header h1 { font-size: 40px; font-weight: 400; letter-spacing: -.5px; margin: 0; line-height: 1.1; }
+  header p { font-size: 19px; margin: 4px 0 0; color: var(--t1); opacity: .95; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px 16px; margin-bottom: 12px;
+    -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 10px 30px rgba(45, 58, 78, .12), inset 0 1px 0 rgba(255, 255, 255, .18);
+  }
+  .grid .card { margin-bottom: 0; }
+  .label { font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--t2); margin-bottom: 10px; display: flex; gap: 7px; align-items: center; }
+  .big { font-size: 34px; font-weight: 500; letter-spacing: -.5px; line-height: 1.1; }
+  .sub { color: var(--t2); font-size: 14px; }
+  .muted { color: var(--t3); }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; padding-top: 2px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-size: 16px; }
+  .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); flex: none; }
+  .ic { flex: none; vertical-align: -3px; }
+  .label .ic { opacity: .9; }
+  .check { display: inline-flex; align-items: center; gap: 4px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; background: rgba(255, 255, 255, .2); white-space: nowrap; }
+  .pill.key { background: rgba(255, 255, 255, .9); color: #4e6577; }
+  .done .title { color: var(--t2); }
+  .check { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .desc { display: none; font-size: 14px; color: var(--t2); padding: 2px 0 12px 48px; }
+  .open + .desc { display: block; }
+  .tap { cursor: pointer; }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--t2); }
+  ul.list li:first-child { border-top: 0; padding-top: 0; }
+  ul.list li b { color: var(--t1); font-weight: 600; }
+  .splits { width: 100%; border-collapse: collapse; }
+  .splits th { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--t2); text-align: right; padding: 0 0 8px; }
+  .splits th:first-child, .splits td:first-child { text-align: left; }
+  .splits td { text-align: right; padding: 9px 0 9px 10px; border-top: 1px solid var(--line); font-size: 17px; vertical-align: top; }
+  .splits td small { display: block; font-size: 11px; white-space: nowrap; color: var(--t3); }
+  .splits tr.total td { font-weight: 600; font-size: 19px; }
+  .gap { font-size: 13px; color: var(--t2); white-space: nowrap; }
+  .now { font-size: 20px; }
+  .arrow { color: var(--t3); margin: 0 6px; }
+  .cp.past { opacity: .5; }
+  .cp.next .title { font-weight: 600; }
+  .cp .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; flex: none; margin-top: 6px; align-self: flex-start; }
+  .cp.next .dot, .cp.past .dot { background: #fff; }
+  p.note { font-size: 14px; color: var(--t2); margin: 0; }
+  .dots {
+    position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 20px); transform: translateX(-50%); display: flex; gap: 4px;
+    padding: 6px; border-radius: 30px; border: 1px solid var(--line); background: rgba(255, 255, 255, .14);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+  .dots button { border: 0; padding: 12px 20px; border-radius: 24px; background: none; color: var(--t2); font: 600 17px/1.2 inherit; font-family: inherit; }
+  .dots button.on { color: var(--t1); background: rgba(255, 255, 255, .26); }
+  .center { text-align: center; padding-top: 30vh; color: var(--t2); }
+</style>
+</head>
+<body>
+<div class="pager" id="pager">
+  <section class="page" id="week"><div class="center">Loading…</div></section>
+  <section class="page" id="goals"></section>
+  <section class="page" id="principles"></section>
+</div>
+<nav class="dots" id="dots">
+  <button data-i="0" class="on">Week</button><button data-i="1">Goals</button><button data-i="2">Principles</button>
+</nav>
+<script>
+const API = 'https://n8n.arthurpfz.com/webhook/coach-app';
+const tg = window.Telegram && Telegram.WebApp;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const plain = s => String(s || '').replace(/\*\*/g, '');
+// Phosphor Icons (light weight), MIT, https://phosphoricons.com: inlined so the page needs no extra request
+const ICONS = {"swim":"<path d=\"M176,102a30,30,0,1,0-30-30A30,30,0,0,0,176,102Zm0-48a18,18,0,1,1-18,18A18,18,0,0,1,176,54Zm44.62,132.58a6,6,0,0,1-.79,8.45c-16.87,14-32,19-45.75,19-18.19,0-34.13-8.65-48.94-16.7-26-14.11-48.44-26.31-81.31,1A6,6,0,1,1,36.17,189c39.13-32.45,68.65-16.41,94.69-2.27s48.44,26.31,81.31-1A6,6,0,0,1,220.62,186.58ZM36.17,149a6,6,0,1,0,7.66,9.24c32.87-27.26,55.32-15.07,81.31-1C140,165.34,155.89,174,174.08,174c13.79,0,28.88-5,45.75-19a6,6,0,1,0-7.66-9.24c-7.48,6.2-14.43,10.36-21,12.92l-54.81-54.82A101.31,101.31,0,0,0,64.24,74H40a6,6,0,0,0,0,12H64.24a89.42,89.42,0,0,1,45.15,12.13l-32.1,32.1C64.77,131.26,51.18,136.57,36.17,149Zm91.71-36.64,49.54,49.55c-16.3,1.26-30.78-6.6-46.56-15.17-11.63-6.32-24-13-37.51-15.6L119.5,105A93.92,93.92,0,0,1,127.88,112.37Z\"/>","bike":"<path d=\"M164,78a26,26,0,1,0-26-26A26,26,0,0,0,164,78Zm0-40a14,14,0,1,1-14,14A14,14,0,0,1,164,38Zm36,100a38,38,0,1,0,38,38A38,38,0,0,0,200,138Zm0,64a26,26,0,1,1,26-26A26,26,0,0,1,200,202ZM56,138a38,38,0,1,0,38,38A38,38,0,0,0,56,138Zm0,64a26,26,0,1,1,26-26A26,26,0,0,1,56,202Zm136-84H152a6,6,0,0,1-4.24-1.76L120,88.49,96.49,112l35.75,35.76A6,6,0,0,1,134,152v48a6,6,0,0,1-12,0V154.49L83.76,116.24a6,6,0,0,1,0-8.48l32-32a6,6,0,0,1,8.48,0L154.49,106H192a6,6,0,0,1,0,12Z\"/>","run":"<path d=\"M152,86a30,30,0,1,0-30-30A30,30,0,0,0,152,86Zm0-48a18,18,0,1,1-18,18A18,18,0,0,1,152,38Zm66.49,100.86c-.59.27-7.17,3.13-18.88,3.13-13.86,0-34.9-4-61.73-21a165.89,165.89,0,0,1-17.43,36.51c9.43,2.78,22,7.72,33.19,16.26C172.46,188.05,182,207.65,182,232a6,6,0,0,1-12,0c0-44-37.23-59.18-56.91-64.11q-1.2,1.55-2.46,3.09c-19.25,23.31-43.34,35.45-70.11,35.45A90.72,90.72,0,0,1,31.4,206,6,6,0,0,1,32.6,194c26.63,2.66,49.77-7.66,68.77-30.69,13.16-15.94,21.94-35.51,26.08-49.15-40.51-24.52-66.59-4.78-67.72-3.89a6,6,0,0,1-7.48-9.38c.37-.3,9.39-7.43,24.76-10,13.86-2.31,35.92-1.3,62.36,16.67,47.14,32,73.88,20.47,74.14,20.35a6,6,0,1,1,5,10.92Z\"/>","barbell":"<path d=\"M248,122H238V88a14,14,0,0,0-14-14H206V64a14,14,0,0,0-14-14H168a14,14,0,0,0-14,14v58H102V64A14,14,0,0,0,88,50H64A14,14,0,0,0,50,64V74H32A14,14,0,0,0,18,88v34H8a6,6,0,0,0,0,12H18v34a14,14,0,0,0,14,14H50v10a14,14,0,0,0,14,14H88a14,14,0,0,0,14-14V134h52v58a14,14,0,0,0,14,14h24a14,14,0,0,0,14-14V182h18a14,14,0,0,0,14-14V134h10a6,6,0,0,0,0-12ZM32,170a2,2,0,0,1-2-2V88a2,2,0,0,1,2-2H50v84Zm58,22a2,2,0,0,1-2,2H64a2,2,0,0,1-2-2V64a2,2,0,0,1,2-2H88a2,2,0,0,1,2,2Zm104,0a2,2,0,0,1-2,2H168a2,2,0,0,1-2-2V64a2,2,0,0,1,2-2h24a2,2,0,0,1,2,2Zm32-24a2,2,0,0,1-2,2H206V86h18a2,2,0,0,1,2,2Z\"/>","timer":"<path d=\"M128,42a94,94,0,1,0,94,94A94.11,94.11,0,0,0,128,42Zm0,176a82,82,0,1,1,82-82A82.1,82.1,0,0,1,128,218ZM172.24,91.76a6,6,0,0,1,0,8.48l-40,40a6,6,0,1,1-8.48-8.48l40-40A6,6,0,0,1,172.24,91.76ZM98,16a6,6,0,0,1,6-6h48a6,6,0,0,1,0,12H104A6,6,0,0,1,98,16Z\"/>","checkCircle":"<path d=\"M172.24,99.76a6,6,0,0,1,0,8.48l-56,56a6,6,0,0,1-8.48,0l-24-24a6,6,0,0,1,8.48-8.48L112,151.51l51.76-51.75A6,6,0,0,1,172.24,99.76ZM230,128A102,102,0,1,1,128,26,102.12,102.12,0,0,1,230,128Zm-12,0a90,90,0,1,0-90,90A90.1,90.1,0,0,0,218,128Z\"/>","target":"<path d=\"M220.06,84a102.06,102.06,0,1,1-24.31-32.27l24-24a6,6,0,0,1,8.48,8.49l-96,96a6,6,0,1,1-8.48-8.49l29.39-29.4a42,42,0,1,0,16.78,31.24,6,6,0,1,1,12-.68A54,54,0,1,1,161.7,85.83l25.54-25.55a89.91,89.91,0,1,0,22,28.93A6,6,0,1,1,220.06,84Z\"/>","list":"<path d=\"M222,128a6,6,0,0,1-6,6H128a6,6,0,0,1,0-12h88A6,6,0,0,1,222,128ZM128,70h88a6,6,0,0,0,0-12H128a6,6,0,0,0,0,12Zm88,116H128a6,6,0,0,0,0,12h88a6,6,0,0,0,0-12ZM83.76,43.76,56,71.51,44.24,59.76a6,6,0,0,0-8.48,8.48l16,16a6,6,0,0,0,8.48,0l32-32a6,6,0,0,0-8.48-8.48Zm0,64L56,135.51,44.24,123.76a6,6,0,1,0-8.48,8.48l16,16a6,6,0,0,0,8.48,0l32-32a6,6,0,0,0-8.48-8.48Zm0,64L56,199.51,44.24,187.76a6,6,0,0,0-8.48,8.48l16,16a6,6,0,0,0,8.48,0l32-32a6,6,0,0,0-8.48-8.48Z\"/>","plus":"<path d=\"M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Zm46-90a6,6,0,0,1-6,6H134v34a6,6,0,0,1-12,0V134H88a6,6,0,0,1,0-12h34V88a6,6,0,0,1,12,0v34h34A6,6,0,0,1,174,128Z\"/>","flag":"<path d=\"M226.49,50.5a6,6,0,0,0-6.42.92c-29,25.11-53.28,13.08-81.41-.84-27.92-13.82-59.57-29.49-94.59.84A6,6,0,0,0,42,56V224a6,6,0,0,0,12,0V178.78c28.08-22.79,51.88-11,79.34,2.59,27.92,13.82,59.58,29.48,94.59-.85A6,6,0,0,0,230,176V56A6,6,0,0,0,226.49,50.5ZM218,68v45.2c-15.53,12.6-29.75,14.65-44,11.65V76.88C188,79.33,202.64,77.78,218,68Zm-56,5.87v47.4c-7.6-2.85-15.31-6.66-23.34-10.64-9.16-4.53-18.71-9.26-28.66-12.5V50.71a255.17,255.17,0,0,1,23.34,10.63C142.5,65.87,152.05,70.59,162,73.83ZM98,47.13V95c-14-2.45-28.64-.89-44,8.93V58.75C69.53,46.15,83.75,44.13,98,47.13ZM86.63,154C76.13,154,65.24,156.79,54,164V118.79c15.53-12.61,29.75-14.65,44-11.65v47.93A66.32,66.32,0,0,0,86.63,154ZM110,158.11V110.72c7.6,2.84,15.31,6.66,23.34,10.63,9.16,4.53,18.71,9.26,28.66,12.5v47.39c-7.6-2.85-15.31-6.66-23.34-10.63C129.5,166.07,120,161.35,110,158.11Zm64,26.7V136.89a66.32,66.32,0,0,0,11.37,1c10.5,0,21.39-2.78,32.63-10v45.24C202.47,185.79,188.25,187.81,174,184.81Z\"/>","trend":"<path d=\"M238,56v64a6,6,0,0,1-12,0V70.48l-85.76,85.76a6,6,0,0,1-8.48,0L96,120.49,28.24,188.24a6,6,0,0,1-8.48-8.48l72-72a6,6,0,0,1,8.48,0L136,143.51,217.52,62H168a6,6,0,0,1,0-12h64A6,6,0,0,1,238,56Z\"/>","calendar":"<path d=\"M208,34H182V24a6,6,0,0,0-12,0V34H86V24a6,6,0,0,0-12,0V34H48A14,14,0,0,0,34,48V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V48A14,14,0,0,0,208,34ZM48,46H74V56a6,6,0,0,0,12,0V46h84V56a6,6,0,0,0,12,0V46h26a2,2,0,0,1,2,2V82H46V48A2,2,0,0,1,48,46ZM208,210H48a2,2,0,0,1-2-2V94H210V208A2,2,0,0,1,208,210Zm-70-78a10,10,0,1,1-10-10A10,10,0,0,1,138,132Zm44,0a10,10,0,1,1-10-10A10,10,0,0,1,182,132ZM94,172a10,10,0,1,1-10-10A10,10,0,0,1,94,172Zm44,0a10,10,0,1,1-10-10A10,10,0,0,1,138,172Zm44,0a10,10,0,1,1-10-10A10,10,0,0,1,182,172Z\"/>","key":"<path d=\"M215.15,40.85A78,78,0,0,0,86.2,121.31l-56.1,56.1a13.94,13.94,0,0,0-4.1,9.9V216a14,14,0,0,0,14,14H72a6,6,0,0,0,6-6V206H96a6,6,0,0,0,6-6V182h18a6,6,0,0,0,4.24-1.76l10.45-10.44A77.59,77.59,0,0,0,160,174h.1A78,78,0,0,0,215.15,40.85ZM226,98.16c-1.12,35.16-30.67,63.8-65.88,63.84a65.93,65.93,0,0,1-24.51-4.67,6,6,0,0,0-6.64,1.26L117.51,170H96a6,6,0,0,0-6,6v18H72a6,6,0,0,0-6,6v18H40a2,2,0,0,1-2-2V187.31a2,2,0,0,1,.58-1.41l58.83-58.83a6,6,0,0,0,1.26-6.64A65.61,65.61,0,0,1,94,95.92C94,60.71,122.68,31.16,157.83,30A66,66,0,0,1,226,98.16ZM190,76a10,10,0,1,1-10-10A10,10,0,0,1,190,76Z\"/>","bulb":"<path d=\"M174,232a6,6,0,0,1-6,6H88a6,6,0,0,1,0-12h80A6,6,0,0,1,174,232Zm40-128a85.56,85.56,0,0,1-32.88,67.64A18.23,18.23,0,0,0,174,186v6a14,14,0,0,1-14,14H96a14,14,0,0,1-14-14v-6a18,18,0,0,0-7-14.23h0a85.59,85.59,0,0,1-33-67.24C41.74,57.91,79.39,19.12,125.93,18A86,86,0,0,1,214,104Zm-12,0a74,74,0,0,0-75.79-74C86.17,31,53.78,64.34,54,104.42a73.67,73.67,0,0,0,28.4,57.87A29.92,29.92,0,0,1,94,186v6a2,2,0,0,0,2,2h64a2,2,0,0,0,2-2v-6a30.18,30.18,0,0,1,11.7-23.78A73.59,73.59,0,0,0,202,104Zm-20.08-9A55.58,55.58,0,0,0,137,50.08a6,6,0,1,0-2,11.84C152.38,64.84,167.13,79.6,170.08,97a6,6,0,0,0,5.91,5,6.87,6.87,0,0,0,1-.08A6,6,0,0,0,181.92,95Z\"/>","lock":"<path d=\"M208,82H174V56a46,46,0,0,0-92,0V82H48A14,14,0,0,0,34,96V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V96A14,14,0,0,0,208,82ZM94,56a34,34,0,0,1,68,0V82H94ZM210,208a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V96a2,2,0,0,1,2-2H208a2,2,0,0,1,2,2Z\"/>","bolt":"<path d=\"M213.84,118.63a6,6,0,0,0-3.73-4.25L150.88,92.17l15-75a6,6,0,0,0-10.27-5.27l-112,120a6,6,0,0,0,2.28,9.71l59.23,22.21-15,75a6,6,0,0,0,3.14,6.52A6.07,6.07,0,0,0,96,246a6,6,0,0,0,4.39-1.91l112-120A6,6,0,0,0,213.84,118.63ZM106,220.46l11.85-59.28a6,6,0,0,0-3.77-6.8l-55.6-20.85,91.46-98L138.12,94.82a6,6,0,0,0,3.77,6.8l55.6,20.85Z\"/>","fork":"<path d=\"M74,88V40a6,6,0,0,1,12,0V88a6,6,0,0,1-12,0ZM214,40V224a6,6,0,0,1-12,0V174H152a6,6,0,0,1-6-6c0-4.41.68-108.25,59.64-133.51A6,6,0,0,1,214,40ZM202,50c-36.79,24.29-42.82,91.48-43.81,112H202ZM117.92,39a6,6,0,1,0-11.84,2L114,88.48a34,34,0,0,1-68,0L53.92,41a6,6,0,0,0-11.84-2l-8,48A6.61,6.61,0,0,0,34,88a46.06,46.06,0,0,0,40,45.6V224a6,6,0,0,0,12,0V133.6A46.06,46.06,0,0,0,126,88a6.61,6.61,0,0,0-.08-1Z\"/>","check":"<path d=\"M228.24,76.24l-128,128a6,6,0,0,1-8.48,0l-56-56a6,6,0,0,1,8.48-8.48L96,191.51,219.76,67.76a6,6,0,0,1,8.48,8.48Z\"/>","circle":"<path d=\"M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Z\"/>"};
+const ic = (n, size = 18) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${ICONS[n] || ICONS.circle}</svg>`;
+const SPORT = { Swim: 'swim', Ride: 'bike', Run: 'run', Workout: 'barbell' };
+const sportIc = s => ic(SPORT[s] || 'circle', 20);
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAY = 864e5;
+const today = new Date(new Date().toDateString());
+const hm = min => Math.floor(min / 60) + ':' + String(Math.round(min % 60)).padStart(2, '0');
+const fmtDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const daysTo = d => Math.round((d - today) / DAY);
+const firstSentence = t => String(t || '').replace(/^\[[^\]]*\]\s*/, '').split(/(?<=\.)\s/)[0];
+const card = (label, body, cls = '') => `<div class="card ${cls}">${label ? `<div class="label">${label}</div>` : ''}${body}</div>`;
+
+// "End Jan 2027" → 31 Jan 2027, "Lion, 22 May" → 22 May (year carried over), "12 Sep 2027" → 12 Sep 2027
+function parseDate(text, fallbackYear) {
+  const s = plain(text).toLowerCase();
+  const m = s.match(/(\d{1,2})?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{4})?/);
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[2]), year = Number(m[3] || fallbackYear);
+  return new Date(year, month, m[1] ? Number(m[1]) : new Date(year, month + 1, 0).getDate());
+}
+
+function blocks(list) {
+  return list.map(b => {
+    if (b.type === 'ul') return `<ul class="list">${b.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>`;
+    if (b.type === 'h3') return `<div class="label" style="margin-top:14px">${md(b.text)}</div>`;
+    if (b.type === 'p') return `<p class="note">${md(b.text)}</p>`;
+    return '';
+  }).join('');
+}
+
+function renderWeek(w, a) {
+  const start = new Date(w.start + 'T00:00');
+  const end = new Date(start.getTime() + 6 * DAY);
+  const race = new Date(a.race_date + 'T00:00');
+  const raceShort = plain(a.race_name).replace(/\s*\(.*\)/, '').replace(/^Triathlon du /, '');
+  const doneCount = w.sessions.filter(s => s.done).length;
+  const pct = w.planned_min ? Math.min(100, Math.round(100 * w.done_min / w.planned_min)) : 0;
+  const order = s => (s.done ? 1 : 0);
+  const rows = w.sessions.slice().sort((x, y) => order(x) - order(y)).map(s => `
+    <div class="row tap ${s.done ? 'done' : ''}">
+      <div class="icon">${sportIc(s.sport)}</div>
+      <div class="grow"><div class="title">${esc(s.sport)} · ${esc(s.duration_min)} min</div>
+        <div class="sub ellipsis">${s.pinned_day ? esc(s.pinned_day) + ' · ' : ''}${esc(firstSentence(s.description))}</div></div>
+      ${s.done ? `<span class="check">${ic('check', 16)}${s.done.grade ? ' ' + esc(s.done.grade) : ''}</span>` : `<span class="pill ${/^KEY/.test(s.label) ? 'key' : ''}">${/^KEY/.test(s.label) ? 'KEY' : 'Optional'}</span>`}
+    </div><div class="desc">${s.done ? `Done ${fmtDate(new Date(s.done.date + 'T00:00'))}, ${esc(s.done.duration_min)} min. ` : ''}${esc(s.description)}</div>`).join('');
+  const extras = w.extras.map(x => `
+    <div class="row"><div class="icon">${sportIc(x.sport)}</div>
+      <div class="grow"><div class="title">${esc(x.sport)} · ${esc(x.duration_min)} min</div><div class="sub">${fmtDate(new Date(x.date + 'T00:00'))}, not in the plan</div></div>
+      <span class="check">${x.grade ? esc(x.grade) : ''}</span></div>`).join('');
+  $('week').innerHTML = `
+    <header><h1>This week</h1><p>${fmtDate(start)} – ${fmtDate(end)} · ${Math.max(0, Math.ceil(daysTo(race) / 7))} wk to ${esc(raceShort)}</p></header>
+    <div class="grid">
+      ${card(ic('timer') + ' Volume', `<div class="big">${hm(w.done_min)}</div><div class="sub">of ${hm(w.planned_min)} planned</div><div class="bar"><i style="width:${pct}%"></i></div>`)}
+      ${card(ic('checkCircle') + ' Sessions', `<div class="big">${doneCount}/${w.sessions.length}</div><div class="sub">plan sessions done</div><div class="bar"><i style="width:${w.sessions.length ? 100 * doneCount / w.sessions.length : 0}%"></i></div>`)}
+    </div>
+    ${w.focus ? card(ic('target') + ' Focus', `<p class="note" style="color:var(--t1)">${esc(w.focus)}</p>`) : card('', '<p class="note">No plan for this week yet. It arrives Sunday evening.</p>')}
+    ${w.sessions.length ? card(ic('list') + ' Sessions · tap for details', rows) : ''}
+    ${w.extras.length ? card(ic('plus') + ' Also done', extras) : ''}`;
+  $('week').querySelectorAll('.row.tap').forEach(r => r.onclick = () => r.classList.toggle('open'));
+}
+
+function renderGoals(sections, a) {
+  const s1 = sections.find(s => s.n === 1), s2 = sections.find(s => s.n === 2);
+  if (!s1) { $('goals').innerHTML = card('', '<p class="note">Goals section not found.</p>'); return; }
+  const splits = s1.blocks.find(b => b.type === 'table');
+  const races = (s1.blocks.find(b => b.type === 'ul') || { items: [] }).items.map(i => {
+    const name = (i.match(/\*\*(.+?)\*\*/) || [])[1] || '';
+    return { name, date: parseDate(i.replace(/\*\*.+?\*\*/, ''), 2027), text: i };
+  }).filter(r => r.name && r.date);
+  const finish = splits && splits.rows.find(r => /finish/i.test(plain(r[0])));
+  const target = col => finish ? plain(finish[col]) : '';
+  const colFor = name => splits ? splits.head.findIndex((h, i) => i && !/\d{4}/.test(h) && name.toLowerCase().includes(plain(h).split(' ')[0].toLowerCase())) : -1;
+  races.sort((x, y) => colFor(x.name) - colFor(y.name));
+  const raceCards = races.map(r => {
+    const c = colFor(r.name);
+    return card(`${ic('flag')} ${esc(r.name.replace(/^Triathlon du /, ''))}`, `<div class="big">${c > 0 ? esc(target(c)) : '—'}</div>
+      <div class="sub">${fmtDate(r.date)}<br>${daysTo(r.date) >= 0 ? daysTo(r.date) + ' days to go' : 'done'}</div>`);
+  });
+  const a1 = races[0];
+  const cell = c => {
+    const t = plain(c), parts = t.split('·').map(x => x.trim());
+    return parts.length > 1 ? `${esc(parts[parts.length - 1])}<small>${esc(parts.slice(0, -1).join(' · ').replace(/\s+/g, ''))}</small>` : esc(t);
+  };
+  const colName = h => (plain(h).match(/\b(19|20)\d\d\b/) || [plain(h).replace(/\s*\(.*\)/, '')])[0];
+  const legName = c => plain(c).replace(/^(Swim|Bike|Run)\b.*$/, '$1').replace(/\s+/g, '');
+  const splitTable = splits ? `<table class="splits"><tr>${splits.head.map((h, i) => `<th>${i ? esc(colName(h)) : ''}</th>`).join('')}</tr>
+    ${splits.rows.map(r => `<tr class="${/finish/i.test(plain(r[0])) ? 'total' : ''}">${r.map((c, i) => `<td>${i ? cell(c) : esc(legName(c))}</td>`).join('')}</tr>`).join('')}</table>` : '';
+
+  // Checkpoints: past / next / future, and today's tests against the next one
+  let cpHtml = '', nowHtml = '';
+  const cpTable = s2 && s2.blocks.find(b => b.type === 'table');
+  if (cpTable) {
+    let year = 2027;
+    const cps = cpTable.rows.map(r => { const d = parseDate(r[0], year); if (d) year = d.getFullYear(); return { r, d }; });
+    const next = cps.find(c => c.d && c.d >= today);
+    cpHtml = cps.map(c => {
+      const cls = c === next ? 'next' : c.d && c.d < today ? 'past' : '';
+      const detail = c.r.slice(1).map((v, i) => (/^other$/i.test(cpTable.head[i + 1]) ? '' : esc(cpTable.head[i + 1]) + ' ') + md(v)).join(' · ');
+      return `<div class="row cp ${cls}"><div class="dot"></div><div class="grow"><div class="title">${md(c.r[0])}${c === next ? ` <span class="pill">in ${daysTo(c.d)} days</span>` : ''}</div><div class="sub">${detail}</div></div></div>`;
+    }).join('');
+    if (next) {
+      const col = re => { const i = cpTable.head.findIndex(h => re.test(h)); return i > 0 ? plain(next.r[i]) : ''; };
+      const sec = t => { const [m, s] = String(t).split(':').map(Number); return m * 60 + s; };
+      const lines = [
+        ['swim', 'Swim CSS', a.tests.css, (col(/swim/i).match(/\d+:\d\d/) || [])[0], '/100m'],
+        ['run', '5K pace', a.tests.run_threshold, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
+        ['bike', 'FTP', a.tests.ftp && a.tests.ftp + ' W', (col(/bike/i).match(/FTP\s*~?\s*(\d+)/i) || [])[1], ''],
+      ].filter(l => l[2]);
+      nowHtml = lines.map(([sp, name, now, goal, unit]) => {
+        let gap = '';
+        if (goal && /:/.test(goal)) { const d = sec(now) - sec(goal); gap = d > 0 ? `${d} s to gain` : 'on target'; }
+        else if (goal) { const d = Number(goal) - parseInt(now); gap = d > 0 ? `+${d} W to gain` : 'on target'; goal += ' W'; }
+        return `<div class="row"><div class="icon">${ic(sp, 20)}</div><div class="grow"><div class="sub">${name}</div>
+          <div class="now">${esc(now)}${goal ? `<span class="arrow">→</span>${esc(goal)}` : ''}<span class="muted" style="font-size:13px"> ${goal && /:/.test(goal) ? unit : ''}</span></div></div>
+          <span class="gap">${gap || 'retest due'}</span></div>`;
+      }).join('');
+      nowHtml = card(`${ic('trend')} Now → ${md(next.r[0])}`, nowHtml);
+    }
+  }
+  const rest1 = s1.blocks.filter(b => b.type === 'p').slice(-1);
+  $('goals').innerHTML = `
+    <header><h1>${a1 && colFor(a1.name) > 0 ? 'Sub-' + esc(target(colFor(a1.name))) : 'Goals'}</h1><p>${a1 ? esc(a1.name) + ' · ' + daysTo(a1.date) + ' days' : ''}</p></header>
+    <div class="grid">${raceCards.join('')}</div>
+    ${nowHtml}
+    ${splitTable ? card(ic('timer') + ' Splits', splitTable) : ''}
+    ${cpHtml ? card(ic('calendar') + ' Checkpoints', cpHtml) : ''}
+    ${s2 ? card(ic('key') + ' ' + esc(s2.title), blocks(s2.blocks.filter(b => b.type === 'ul'))) : ''}
+    ${rest1.length ? card(ic('bulb') + ' How the numbers work', blocks(rest1)) : ''}`;
+}
+
+function renderPrinciples(sections, updated) {
+  const icon = { 3: 'lock', 4: 'bolt', 5: 'fork', 6: 'flag' };
+  $('principles').innerHTML = `
+    <header><h1>Principles</h1><p>${updated ? 'updated ' + fmtDate(new Date(updated + 'T00:00')) : ''}</p></header>
+    ${sections.filter(s => s.n >= 3).map(s => card(`${ic(icon[s.n])} ${esc(s.title)}`, blocks(s.blocks))).join('')}`;
+}
+
+function fail(msg) {
+  $('week').innerHTML = `<div class="center">${msg}</div>`;
+  $('goals').innerHTML = $('principles').innerHTML = '';
+}
+
+async function load() {
+  if (!tg || !tg.initData) return fail('Open this from the Croissant Tri bot in Telegram.');
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'initData=' + encodeURIComponent(tg.initData) });
+    if (r.status === 403) return fail('Session expired. Close and reopen the app.');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    renderWeek(d.week, d.athlete);
+    renderGoals(d.page.sections, d.athlete);
+    renderPrinciples(d.page.sections, d.page.updated);
+  } catch (e) { fail('Could not load your data. Try again in a minute.'); }
+}
+
+const pager = $('pager'), dots = [...$('dots').children];
+dots.forEach(b => b.onclick = () => pager.scrollTo({ left: b.dataset.i * pager.clientWidth, behavior: 'smooth' }));
+pager.addEventListener('scroll', () => {
+  const i = Math.round(pager.scrollLeft / pager.clientWidth);
+  dots.forEach((b, j) => b.classList.toggle('on', i === j));
+}, { passive: true });
+
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  try { tg.setHeaderColor('#c7a9b5'); tg.setBackgroundColor('#5f7789'); tg.setBottomBarColor && tg.setBottomBarColor('#5f7789'); } catch (e) {}
+}
+load();
+</script>
+</body>
+</html>
