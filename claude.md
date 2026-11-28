@@ -676,6 +676,15 @@ This will show:
 
 ## Changelog
 
+### 2026-11-28 (late night) — Watch paces and CSS update themselves every Sunday
+- **`coros/watch_sync.py`** (deployed copy: `install -m 700 coros/watch_sync.py /opt/workbench/coros-watch-sync.py`), run by the Sunday Planner's SSH node `COROS Watch Sync` (replaces `Read COROS Fitness`) before the prompt is built:
+  1. live COROS fitness (`queryFitnessAssessmentOverview`);
+  2. CSS: newest pool swim named **CSS Test** (`querySportRecords` 300, ≤ 120 days, newer than the last one used) → fastest 400 m and 200 m laps (`queryActivityLapData`, distance in cm) → CSS = (T400 − T200)/2, sanity 1:25–2:50 → written to `Swim CSS:` in the athlete's Fitness Profile (via `docker exec` into tricoach-db);
+  3. run paces pushed to the watch library with `updateWorkoutDetails` (pace sections + the pace text in the description): Threshold = COROS threshold ±5 s; Race Pace / Long+RP / Brick Run = 5:05-5:15 until Lion (22 May 2027), then 4:55-5:05; 5K Pace = next checkpoint 5K pace −2/+6 s (4:42 Jan, 4:38 Mar, 4:35 May, 4:30 Aug). Only workouts whose target changed are edited.
+  - State `/opt/workbench/coros/watch-state.json` (last CSS + date, last paces pushed). Prints one JSON line; on failure `{"ok": false, ...}` + exit 1 (the n8n SSH node continues either way).
+- **Planner:** `Build Prompt Context` builds the WATCH WORKOUTS prompt section from the synced paces and CSS (treadmill km/h computed from the paces, CSS 200s rep time = 2 × CSS), and a `watchNote` that `Build Plan Telegram` appends to the plan: which watch workouts changed (Arthur must re-send them from the COROS app: the MCP edits the library, not the watch), a new CSS with its test times, or a sync problem.
+- Verified: pace rules per date; lap parsing on a real structured swim; a real edit round trip (Threshold → 5:00-5:10 on COROS, checked, back to 5:05-5:15); the watch-note text with a fake sync result; the live planner prompt rendered via a temp no-LLM copy (deleted). Codex review: script must be executable (fixed).
+
 ### 2026-11-28 (late night) — COROS watch workout library + live COROS fitness
 - **Bridge:** official COROS MCP (`https://mcpeu.coros.com/mcp`) via COROS's own npm CLI `coros-mcp` 0.1.1 (maintainer openplatform@coros.com), vendored in `/opt/workbench/coros-mcp/`, wrapper `/opt/workbench/coros.sh call-tool --tool <name> --arguments-json '<json>'`. OAuth tokens root-only in `/opt/workbench/coros/` (access 30 d, refresh 180 d, auto-refresh). Re-login: `coros.sh login-start`, then immediately `coros.sh login-finish --timeout 1500` in the background (the login link expires within minutes).
 - **Library (in Arthur's COROS account, sent to the watch from the app):** runs Easy+Strides, Long Z2, Long+RP, Threshold, Race Pace, Brick Run, 5K Pace, Hills (created with `createSingleWorkout`; absolute paces 5:05-5:15 race pace/threshold, 4:40-4:48 5K; edit with `updateWorkoutDetails`, then re-send to the watch from the app). Swims (CSS 200s, Pull Endurance, RP 1900, CSS Test) built by hand: the MCP can't create swim workouts. Designed from the vault principles + a Claude and a Codex research pass.
