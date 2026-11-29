@@ -73,7 +73,8 @@ const altAt = (i, dir) => { for (; i >= 0 && i < n; i += dir) if (ALT[i] != null
 // Elevation gain from the watch's (barometric) altitude: Intervals' corrected total over-counts on flat routes
 const gain = ALT ? ALT.reduce((g, v, i) => { const p = i ? altAt(i - 1, -1) : null; return v != null && p != null && v > p ? g + v - p : g; }, 0) : null;
 
-// ── Splits (per km run, per 100 m swim, per 5 km ride), moving time like Strava ──
+// ── Splits (per km run, per 100 m swim, per 5 km ride) ──
+// Run/ride time = the watch's recording time (auto-pause gaps removed): matches Strava's splits to ±1 s
 const splits = [];
 const U = { run: 1000, swim: 100, ride: 5000 }[fam];
 if (U && D && n > 10 && D[n - 1] >= U) {
@@ -82,7 +83,7 @@ if (U && D && n > 10 && D[n - 1] >= U) {
     let mv = 0, hr = 0, hc = 0, cd = 0, cc = 0, w = 0, wc = 0;
     for (let i = from + 1; i <= to; i++) {
       const dt = T[i] - T[i - 1];
-      if (moving(i) && dt < 30) mv += dt;
+      if (fam === 'swim' ? moving(i) && dt < 30 : dt <= 10) mv += dt;
       if (HR && HR[i]) { hr += HR[i]; hc++; }
       if (CAD && CAD[i] > 0 && moving(i)) { cd += CAD[i] * cadMul; cc++; }
       if (W && W[i] != null && moving(i)) { w += W[i]; wc++; }
@@ -174,7 +175,8 @@ const pcz = act.pace_zone_times;
 if (Array.isArray(pcz) && pcz.some(Boolean)) zones.push({ name: 'Pace zones', rows: zrow(pcz, pcz.map((_, i) => `Z${i + 1}`)) });
 
 // ── Headline stats ─────────────────────────────────────────────────────────
-const dist = num(act.distance) || num(s.distance_m), mt = num(act.moving_time) || num(s.moving_sec), et = num(act.elapsed_time) || num(s.elapsed_sec);
+const recorded = fam !== 'swim' && n > 10 ? T.reduce((t, v, i) => (i && v - T[i - 1] <= 10 ? t + v - T[i - 1] : t), 0) : null;
+const dist = num(act.distance) || num(s.distance_m), mt = recorded || num(act.moving_time) || num(s.moving_sec), et = num(act.elapsed_time) || num(s.elapsed_sec);
 const avgSpeed = num(act.average_speed) || (dist && mt ? dist / mt : null);
 const stat = (k, v) => (v == null || v === '' ? null : { k, v: String(v) });
 const kcal = num(act.calories) || num(s.calories), load = num(act.icu_training_load) || num(s.tss);
@@ -199,9 +201,30 @@ const stats = {
   other: [stat('Time', clock(mt || et)), stat('Avg heart rate', avgHr && avgHr + ' bpm'), stat('Max heart rate', maxHr && maxHr + ' bpm'), stat('Load', load), stat('Calories', kcal)],
 }[fam].filter(Boolean);
 
+// ── Summary lines under each chart (as Strava) ──────────────────────────────
+// Max over a 3-second rolling mean: one bad sample should not be the max
+const maxRoll = a => { if (!a) return null; let best = null; for (let i = 2; i < a.length; i++) { const w = [a[i - 2], a[i - 1], a[i]]; if (w.every(v => v != null)) { const m = (w[0] + w[1] + w[2]) / 3; if (best == null || m > best) best = m; } } return best; };
+const full = splits.filter(r => !r.n.includes('.') && r.pace_s);
+const fastest = full.length ? (fam === 'ride' ? Math.max(...full.map(r => r.pace_s)) : Math.min(...full.map(r => r.pace_s))) : null;
+const kj = W ? W.reduce((t, v, i) => (i && v != null && T[i] - T[i - 1] <= 10 ? t + v * (T[i] - T[i - 1]) : t), 0) / 1000 : null;
+const wAvg = W ? W.filter(v => v != null).reduce((a, b) => a + b, 0) / Math.max(1, W.filter(v => v != null).length) : null;
+const rows = (...r) => r.filter(x => x[1] != null && x[1] !== '' && x[1] !== false);
+const cadUnit = fam === 'ride' ? ' rpm' : ' spm';
+const chartStats = {
+  pace: fam === 'ride'
+    ? rows(['Avg speed', fmtPace(paceOf(avgSpeed))], ['Max speed', num(act.max_speed) && fmtPace(act.max_speed * 3.6)], ['Moving time', clock(mt)], ['Elapsed time', clock(et)])
+    : rows(['Avg pace', fmtPace(paceOf(avgSpeed))], ['Moving time', clock(mt)], ['Avg elapsed pace', dist && et ? fmtPace(paceOf(dist / et)) : null], ['Elapsed time', clock(et)], ['Fastest split', fmtPace(fastest)]),
+  hr: rows(['Avg heart rate', avgHr && avgHr + ' bpm'], ['Max heart rate', maxHr && maxHr + ' bpm']),
+  power: rows(['Avg power', wAvg && Math.round(num(act.icu_average_watts) || wAvg) + ' W'], ['Total work', kj && Math.round(kj).toLocaleString('en-US') + ' kJ'], ['Max power', maxRoll(W) && Math.round(maxRoll(W)) + ' W']),
+  cadence: rows([fam === 'swim' ? 'Avg stroke rate' : 'Avg cadence', cad && Math.round(cad * cadMul) + cadUnit],
+    [fam === 'swim' ? 'Max stroke rate' : 'Max cadence', maxRoll(CAD) && Math.round(maxRoll(CAD) * cadMul) + cadUnit]),
+  stride: rows(['Avg stride', num(act.average_stride) && act.average_stride.toFixed(2) + ' m']),
+  alt: rows(['Elevation gain', gain != null ? Math.round(gain) + ' m' : null], ['Max elevation', ALT && Math.round(Math.max(...ALT.filter(v => v != null))) + ' m']),
+};
+
 return [{ json: {
   id: s.id, date: s.date, start: act.start_date_local || s.start_local, name: act.name || s.name, sport, type,
   device: act.device_name || s.device_name, indoor: !!act.trainer || /virtual|indoor|treadmill/i.test(type + ' ' + (act.name || '')),
   grade: s.grade, analysis: s.analysis, feedback: s.user_feedback,
-  live: !!(got.act && got.act.id), stats, series, splits, laps: laps.length > 1 && laps.length <= 60 && !autoLaps ? laps : [], best, pred, zones,
+  live: !!(got.act && got.act.id), stats, series, chart_stats: chartStats, splits, laps: laps.length > 1 && laps.length <= 60 && !autoLaps ? laps : [], best, pred, zones,
 } }];

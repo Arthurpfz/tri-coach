@@ -123,13 +123,14 @@
   .fb ul { margin: 10px 0 0; padding-left: 18px; }
   .fb li { margin: 0 0 8px; font-size: 15px; }
   .fb p { margin: 8px 0 0; font-size: 15px; }
-  .charts { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .chart { position: relative; padding: 10px 0 4px; border-top: 1px solid var(--line); }
-  .chart:first-child { border-top: 0; padding-top: 0; }
-  .chart .head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--t2); }
-  .chart .head b { color: var(--t1); font-size: 16px; font-weight: 600; }
-  .chart svg { display: block; width: 100%; height: 84px; margin-top: 4px; overflow: visible; }
-  .xline { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; pointer-events: none; display: none; }
+  .chart .label .val { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--t1); font-size: 14px; }
+  .plot { position: relative; margin-left: 36px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .plot svg { display: block; width: 100%; height: 150px; overflow: visible; }
+  .yt { position: absolute; left: -36px; width: 32px; text-align: right; transform: translateY(-50%); font-size: 11px; color: var(--t2); }
+  .yu { position: absolute; left: -36px; bottom: -16px; width: 32px; text-align: right; font-size: 11px; color: var(--t3); }
+  .xt { position: relative; height: 16px; margin: 3px 0 0 36px; }
+  .xt span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--t2); white-space: nowrap; }
+  .xline { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #fff; pointer-events: none; display: none; }
   .route svg { display: block; width: 100%; max-height: 240px; }
   table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.data th { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--t3); text-align: right; padding: 0 0 6px 6px; }
@@ -430,70 +431,96 @@ function feedbackHtml(d) {
 }
 
 const CHARTS = sport => ({
-  pace: { name: sport === 'Ride' ? 'Speed' : 'Pace', invert: sport !== 'Ride',
-    fmt: v => sport === 'Ride' ? v.toFixed(1) + ' km/h' : clock(v) + (sport === 'Swim' ? ' /100m' : ' /km') },
-  hr: { name: 'Heart rate', fmt: v => Math.round(v) + ' bpm' },
-  power: { name: 'Power', fmt: v => Math.round(v) + ' W' },
-  cadence: { name: sport === 'Swim' ? 'Stroke rate' : 'Cadence', fmt: v => Math.round(v) + (sport === 'Ride' ? ' rpm' : ' spm') },
-  stride: { name: 'Stride length', fmt: v => v.toFixed(2) + ' m' },
-  alt: { name: 'Elevation', fmt: v => Math.round(v) + ' m' },
+  pace: sport === 'Ride' ? { name: 'Speed', unit: 'km/h', fmt: v => v.toFixed(1) + ' km/h', tick: v => String(Math.round(v)) }
+    : { name: 'Pace', unit: sport === 'Swim' ? '/100m' : '/km', time: true, invert: true, fmt: v => clock(v) + (sport === 'Swim' ? ' /100m' : ' /km'), tick: clock },
+  hr: { name: 'Heart rate', unit: 'bpm', fmt: v => Math.round(v) + ' bpm' },
+  power: { name: 'Power', unit: 'W', fmt: v => Math.round(v) + ' W' },
+  cadence: { name: sport === 'Swim' ? 'Stroke rate' : 'Cadence', unit: sport === 'Ride' ? 'rpm' : 'spm', fmt: v => Math.round(v) + (sport === 'Ride' ? ' rpm' : ' spm') },
+  stride: { name: 'Stride length', unit: 'm', fmt: v => v.toFixed(2) + ' m', tick: v => v.toFixed(2) },
+  alt: { name: 'Elevation', unit: 'm', fmt: v => Math.round(v) + ' m' },
 });
+const CHART_ORDER = sport => sport === 'Ride' ? ['power', 'hr', 'pace', 'cadence', 'alt'] : ['pace', 'hr', 'power', 'cadence', 'stride', 'alt'];
+// Round tick step giving 3-4 lines: seconds for pace, plain numbers otherwise
+const niceStep = (span, time) => (time ? [5, 10, 15, 30, 60, 120, 300, 600] : [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000])
+  .find(st => span / st <= 4) || span / 3;
 
-// One small chart per measure, one shared x axis: a finger on any chart moves the crosshair on all of them
+// One section per measure (as Strava): axis values, km marks, the elevation profile behind, summary lines below.
+// All charts share the x axis: a finger on any of them moves one crosshair over all, with the value at that point.
 function chartsHtml(d) {
   const S = d.series || {}, X = S.x || [];
   if (X.length < 10) return '';
-  const xMax = X[X.length - 1] || 1, W = 300, H = 84;
-  const conf = CHARTS(d.sport);
-  const blocks = Object.keys(conf).filter(k => Array.isArray(S[k]) && S[k].some(v => v != null)).map(k => {
-    const c = conf[k], ys = S[k];
-    const vals = ys.filter(v => v != null).sort((a, b) => a - b);
-    let lo = vals[Math.floor(vals.length * 0.02)], hi = vals[Math.ceil(vals.length * 0.98) - 1];
-    if (hi === lo) { hi += 1; lo -= 1; }
-    const pad = (hi - lo) * 0.08; lo = vals[0] >= 0 ? Math.max(0, lo - pad) : lo - pad; hi += pad;
-    const y = v => { const f = (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo); return ((c.invert ? f : 1 - f) * H).toFixed(1); };
-    const x = i => (X[i] / xMax * W).toFixed(1);
+  const xMax = X[X.length - 1] || 1, W = 300, H = 150;
+  const conf = CHARTS(d.sport), stats = d.chart_stats || {};
+  const x = i => (X[i] / xMax * W).toFixed(1);
+  const areaOf = (ys, y) => {
     let line = '', area = '', run = [];
     const close = () => { if (run.length > 1) area += `M${x(run[0])},${H}L` + run.map(i => `${x(i)},${y(ys[i])}`).join('L') + `L${x(run[run.length - 1])},${H}Z`; run = []; };
     ys.forEach((v, i) => { if (v == null) { close(); return; } line += (run.length ? 'L' : 'M') + `${x(i)},${y(v)}`; run.push(i); });
     close();
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const top = c.invert ? lo : hi, bottom = c.invert ? hi : lo;
-    return `<div class="chart" data-k="${k}"><div class="head"><span>${esc(c.name)} <small class="muted">${esc(c.fmt(top))} – ${esc(c.fmt(bottom))}</small></span><b data-avg="avg ${esc(c.fmt(avg))}">avg ${esc(c.fmt(avg))}</b></div>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${area}" fill="rgba(255,255,255,.16)"/><path d="${line}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><i class="xline"></i></div>`;
-  });
-  if (!blocks.length) return '';
-  return card(ic('trend') + ` Workout analysis <span class="muted" id="xat" style="margin-left:auto;text-transform:none;letter-spacing:0">by ${esc(S.x_unit)}</span>`,
-    `<div class="charts" id="charts">${blocks.join('')}</div>`);
+    return { line, area };
+  };
+  // Elevation silhouette (own scale, lower 70 % of the chart): context only, no axis
+  let elev = '';
+  if (S.alt && S.alt.some(v => v != null)) {
+    const a = S.alt.filter(v => v != null), lo = Math.min(...a), hi = Math.max(...a, lo + 10);
+    elev = areaOf(S.alt, v => (H - (v - lo) / (hi - lo) * H * 0.7).toFixed(1)).area;
+  }
+  const xs = niceStep(xMax, false), xTicks = [];
+  for (let t = xs; t < xMax * 0.97; t += xs) xTicks.push(t);
+  const xLabels = `<div class="xt">${xTicks.map(t => `<span style="left:${t / xMax * 100}%">${S.x_unit === 'km' ? +t.toFixed(2) + ' km' : clock(t * 60)}</span>`).join('')}</div>`;
+  return CHART_ORDER(d.sport).filter(k => Array.isArray(S[k]) && S[k].some(v => v != null)).map(k => {
+    const c = conf[k], ys = S[k];
+    const vals = ys.filter(v => v != null).sort((a, b) => a - b);
+    let lo = vals[Math.floor(vals.length * 0.02)], hi = vals[Math.ceil(vals.length * 0.98) - 1];
+    if (hi === lo) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.1; lo = vals[0] >= 0 ? Math.max(0, lo - pad) : lo - pad; hi += pad;
+    const f = v => (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
+    const y = v => ((c.invert ? f(v) : 1 - f(v)) * H).toFixed(1);
+    const { line, area } = areaOf(ys, y);
+    const st = niceStep(hi - lo, c.time), ticks = [];
+    for (let t = Math.ceil(lo / st) * st; t <= hi; t += st) ticks.push(t);
+    const tick = c.tick || (v => String(Math.round(v)));
+    const grid = ticks.map(t => `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.18)" vector-effect="non-scaling-stroke"/>`).join('');
+    // Header shows the session's own average (moving-time based, as the summary lines), not the chart points' mean
+    const first = (stats[k] || [])[0];
+    const avgTxt = first && /^avg/i.test(first[0]) ? first[1] : c.fmt(vals.reduce((a, b) => a + b, 0) / vals.length);
+    const rows = (stats[k] || []).map(([name, v]) => `<div class="row"><div class="grow">${esc(name)}</div><div class="now">${esc(v)}</div></div>`).join('');
+    return `<div class="card chart" data-k="${k}"><div class="label">${esc(c.name)}<b class="val" data-avg="avg ${esc(avgTxt)}">avg ${esc(avgTxt)}</b></div>
+      <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${k !== 'alt' && elev ? `<path d="${elev}" fill="rgba(45,58,78,.22)"/>` : ''}
+        <path d="${area}" fill="rgba(255,255,255,.2)"/><path d="${line}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+        ${ticks.map(t => `<span class="yt" style="top:${(y(t) / H * 100).toFixed(1)}%">${esc(tick(t))}</span>`).join('')}<span class="yu">${esc(c.unit)}</span><i class="xline"></i></div>
+      ${xLabels}${rows ? `<div style="margin-top:10px">${rows}</div>` : ''}</div>`;
+  }).join('');
 }
 
 function wireCharts(d) {
-  const box = $('charts');
-  if (!box) return;
+  const charts = [...document.querySelectorAll('#detail .chart')];
+  if (!charts.length) return;
   const S = d.series, X = S.x, xMax = X[X.length - 1] || 1, conf = CHARTS(d.sport);
-  const charts = [...box.querySelectorAll('.chart')];
   const dot = $('routeDot');
-  const show = clientX => {
-    const r = charts[0].querySelector('svg').getBoundingClientRect();
+  const show = (clientX, plot) => {
+    const r = plot.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
     let i = 0;
     while (i < X.length - 1 && X[i + 1] / xMax <= f) i++;
+    const at = S.x_unit === 'km' ? X[i].toFixed(2) + ' km' : clock(X[i] * 60);
     charts.forEach(ch => {
       const v = S[ch.dataset.k][i], line = ch.querySelector('.xline');
       line.style.display = 'block'; line.style.left = (f * 100) + '%';
-      ch.querySelector('b').textContent = v == null ? '–' : conf[ch.dataset.k].fmt(v);
+      ch.querySelector('.val').textContent = (v == null ? '–' : conf[ch.dataset.k].fmt(v)) + ' · ' + at;
     });
-    $('xat').textContent = 'at ' + (S.x_unit === 'km' ? X[i].toFixed(2) + ' km' : clock(X[i] * 60));
     if (dot && S.route && S.route[i]) { dot.setAttribute('cx', S.route[i][0]); dot.setAttribute('cy', S.route[i][1]); dot.style.display = ''; }
   };
   const hide = () => {
-    charts.forEach(ch => { ch.querySelector('.xline').style.display = 'none'; const b = ch.querySelector('b'); b.textContent = b.dataset.avg; });
-    $('xat').textContent = 'by ' + S.x_unit;
+    charts.forEach(ch => { ch.querySelector('.xline').style.display = 'none'; const b = ch.querySelector('.val'); b.textContent = b.dataset.avg; });
     if (dot) dot.style.display = 'none';
   };
-  box.addEventListener('pointerdown', e => show(e.clientX));
-  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) show(e.clientX); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, hide));
+  charts.forEach(ch => {
+    const plot = ch.querySelector('.plot');
+    plot.addEventListener('pointerdown', e => show(e.clientX, plot));
+    plot.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) show(e.clientX, plot); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => plot.addEventListener(t, hide));
+  });
 }
 
 function routeHtml(S) {
