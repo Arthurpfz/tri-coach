@@ -15,7 +15,7 @@ const sport = s => {
   return s ? s[0].toUpperCase() + s.slice(1) : 'Other';
 };
 const mins = v => Math.max(0, Math.round(Number(v) || 0));
-const done = logged.map(x => ({ date: x.date, sport: sport(x.sport), duration_min: mins(x.duration_min), grade: x.grade || null, plan_session_id: x.plan_session_id }));
+const done = logged.map(x => ({ id: x.id, date: x.date, sport: sport(x.sport), duration_min: mins(x.duration_min), grade: x.grade || null, plan_session_id: x.plan_session_id }));
 
 // Same matching as the planner's adherence check: plan id first, then same sport
 const matchPlan = (planned, doneList, used = new Set()) => planned.map(p => {
@@ -27,14 +27,14 @@ const matchPlan = (planned, doneList, used = new Set()) => planned.map(p => {
 const used = new Set();
 const sessions = matchPlan(plan ? plan.sessions : [], done, used).map(({ p, m }) =>
   ({ id: p.id, label: p.label, sport: sport(p.sport), duration_min: mins(p.duration_min), pinned_day: p.pinned_day || null,
-    description: p.description, done: m ? { date: m.date, duration_min: m.duration_min, grade: m.grade } : null }));
+    description: p.description, done: m ? { id: m.id, date: m.date, duration_min: m.duration_min, grade: m.grade } : null }));
 const extras = done.filter(s => !used.has(s)).map(({ plan_session_id, ...s }) => s);
 const sum = a => a.reduce((t, x) => t + (Number(x.duration_min) || 0), 0);
 
 // Months (current first, then the 5 before): calendar weeks Monday → Sunday covering each month
 const MONTHS = 6;
 const iso = d => d.toFormat('yyyy-MM-dd');
-const all = allLogged.map(x => ({ date: x.date, sport: sport(x.sport), duration_min: mins(x.duration_min), plan_session_id: x.plan_session_id }));
+const all = allLogged.map(x => ({ id: x.id, date: x.date, sport: sport(x.sport), duration_min: mins(x.duration_min), plan_session_id: x.plan_session_id }));
 const buildMonth = mStart => {
   const mEnd = mStart.endOf('month');
   const inMonth = all.filter(s => s.date >= iso(mStart) && s.date <= iso(mEnd));
@@ -46,7 +46,7 @@ const buildMonth = mStart => {
   }
   const days = [];
   for (let d = mStart.startOf('week'); d <= mEnd.endOf('week'); d = d.plus({ days: 1 })) {
-    days.push({ date: iso(d), in_month: d.month === mStart.month, sessions: all.filter(s => s.date === iso(d)).map(s => ({ sport: s.sport, duration_min: s.duration_min })) });
+    days.push({ date: iso(d), in_month: d.month === mStart.month, sessions: all.filter(s => s.date === iso(d)).map(s => ({ id: s.id, sport: s.sport, duration_min: s.duration_min })) });
   }
   const bySport = {};
   for (const s of inMonth) { const b = bySport[s.sport] || (bySport[s.sport] = { sport: s.sport, n: 0, min: 0 }); b.n++; b.min += s.duration_min; }
