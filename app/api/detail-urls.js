@@ -10,5 +10,7 @@ const urls = [
   ['streams', `${B}/activity/${id}/streams.json?types=time,distance,velocity_smooth,heartrate,watts,cadence,altitude,latlng,step_length`],
 ];
 if (fam === 'ride') urls.push(['curve', `${B}/activity/${id}/power-curve.json`], ['season', `${B}/athlete/${ATHLETE}/power-curves.json?type=${encodeURIComponent(type)}&curves=1y`]);
-if (fam === 'run' || fam === 'swim') urls.push(['curve', `${B}/activity/${id}/pace-curve.json`], ['season', `${B}/athlete/${ATHLETE}/pace-curves.json?type=${encodeURIComponent(type)}&curves=1y`]);
+// Swims: pool and open water are one sport in Intervals; compare a pool swim only with pool swims (open-water GPS + wetsuit gave a "1:09 /100m")
+const only = fam === 'swim' ? '&filters=' + encodeURIComponent(JSON.stringify([{ field_id: 'type', value: [type] }])) : '';
+if (fam === 'run' || fam === 'swim') urls.push(['curve', `${B}/activity/${id}/pace-curve.json`], ['season', `${B}/athlete/${ATHLETE}/pace-curves.json?type=${encodeURIComponent(type)}&curves=1y${only}`]);
 return urls.map(([kind, url]) => ({ json: { kind, url } }));
