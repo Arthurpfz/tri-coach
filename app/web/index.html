@@ -82,19 +82,39 @@
     padding: 6px; border-radius: 30px; border: 1px solid var(--line); background: rgba(255, 255, 255, .14);
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   }
-  .dots button { border: 0; padding: 12px 20px; border-radius: 24px; background: none; color: var(--t2); font: 600 17px/1.2 inherit; font-family: inherit; }
+  .dots button { border: 0; padding: 12px 14px; border-radius: 24px; background: none; color: var(--t2); font: 600 17px/1.2 inherit; font-family: inherit; }
   .dots button.on { color: var(--t1); background: rgba(255, 255, 255, .26); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal .h { font-size: 11px; font-weight: 600; color: var(--t3); text-align: center; padding-bottom: 2px; }
+  .cal .d { min-height: 50px; border-radius: 10px; padding: 4px 3px; font-size: 12px; color: var(--t2); background: rgba(255, 255, 255, .06); text-align: center; }
+  .cal .d.on { background: rgba(255, 255, 255, .2); color: var(--t1); }
+  .cal .d.out { opacity: .35; }
+  .cal .d.today { box-shadow: inset 0 0 0 1.5px #fff; }
+  .cal .d .s { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; margin-top: 3px; line-height: 1; }
+  .cal .d .s b { font-size: 10px; font-weight: 600; }
+  h2.month { font-size: 26px; font-weight: 400; margin: 34px 4px 12px; text-shadow: 0 1px 12px rgba(60, 70, 90, .18); }
+  h2.month span { display: block; font-size: 14px; color: var(--t2); margin-top: 2px; }
+  table.habits { width: 100%; border-collapse: collapse; }
+  table.habits th { font-size: 12px; font-weight: 600; color: var(--t3); padding: 0 0 6px; text-align: center; }
+  table.habits td { padding: 7px 0; border-top: 1px solid var(--line); text-align: center; }
+  table.habits td:first-child { text-align: left; font-size: 15px; }
+  table.habits td small { display: block; font-size: 11px; color: var(--t3); }
+  .hd { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; vertical-align: middle; }
+  .hd.y { background: #fff; }
+  .hd.n { opacity: .45; }
+  .hd.p { border-style: dashed; opacity: .6; }
   .center { text-align: center; padding-top: 30vh; color: var(--t2); }
 </style>
 </head>
 <body>
 <div class="pager" id="pager">
   <section class="page" id="week"><div class="center">Loading…</div></section>
+  <section class="page" id="month"></section>
   <section class="page" id="goals"></section>
   <section class="page" id="principles"></section>
 </div>
 <nav class="dots" id="dots">
-  <button data-i="0" class="on">Week</button><button data-i="1">Goals</button><button data-i="2">Principles</button>
+  <button data-i="0" class="on">Week</button><button data-i="1">Month</button><button data-i="2">Goals</button><button data-i="3">Principles</button>
 </nav>
 <script>
 const API = 'https://n8n.arthurpfz.com/webhook/coach-app';
@@ -166,7 +186,73 @@ function renderWeek(w, a) {
   $('week').querySelectorAll('.row.tap').forEach(r => r.onclick = () => r.classList.toggle('open'));
 }
 
-function renderGoals(sections, a) {
+// One month as HTML: the current month in full, earlier months compact
+const VERDICT_IC = { 'On track': 'checkCircle', 'At risk': 'target', 'Off track': 'flag', 'Too early': 'timer' };
+function trackHtml(t, full) {
+  if (!t) return '';
+  const dot = v => `<span class="hd ${v === true ? 'y' : v === false ? 'n' : 'p'}"></span>`;
+  const head = (t.habits[0] || { weeks: [] }).weeks.map(w => `<th>${new Date(w.start + 'T00:00').getDate()}</th>`).join('');
+  const grid = `<table class="habits"><tr><th></th>${head}</tr>${t.habits.map(h => `<tr><td>${esc(h.name)}<small>${esc(h.target)}</small></td>${h.weeks.map(w => `<td>${dot(w.v)}</td>`).join('')}</tr>`).join('')}</table>
+    <p class="note" style="margin-top:8px">Weeks starting on the date shown · ${t.score.met} of ${t.score.total} met · open circle = missed, dashed = this week, still open</p>`;
+  const traj = t.trajectory.map(x => `<div class="row"><div class="grow"><div class="sub">${esc(x.name)}</div>
+      <div class="now">${esc(x.now)}<span class="arrow">→</span>${esc(x.target)}</div><div class="sub">${esc(x.note)}</div></div>
+      <span class="gap">${x.projected ? (x.ok ? 'on pace' : 'heads to ' + esc(x.projected)) : 'no trend yet'}</span></div>`).join('');
+  const verdict = card(`${ic(VERDICT_IC[t.verdict] || 'target')} On track?`, `<div class="big">${esc(t.verdict)}</div><div class="sub">${esc(t.reason)}</div>
+    ${traj ? `<div class="label" style="margin-top:14px">Toward ${esc(t.checkpoint || 'next checkpoint')}</div>${traj}` : ''}`);
+  return (full ? verdict : '') + card(ic('list') + ' Habits', grid);
+}
+
+function monthHtml(m, full) {
+  const pct = (a, b) => b ? Math.min(100, Math.round(100 * a / b)) : 0;
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const cal = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(h => `<div class="h">${h}</div>`).join('') + m.days.map(d => {
+    const day = new Date(d.date + 'T00:00');
+    const cls = [d.sessions.length ? 'on' : '', d.in_month ? '' : 'out', d.date === iso(today) ? 'today' : ''].join(' ');
+    return `<div class="d ${cls}">${day.getDate()}<div class="s">${d.sessions.map(s => ic(SPORT[s.sport] || 'circle', 14)).join('')}</div></div>`;
+  }).join('');
+  const weeks = m.weeks.map(w => {
+    const s = new Date(w.start + 'T00:00');
+    return `<div class="row"><div class="grow"><div class="title">${fmtDate(s)} – ${fmtDate(new Date(s.getTime() + 6 * DAY))}</div>
+      <div class="bar" style="margin-top:8px"><i style="width:${pct(w.done_min, w.planned_min || w.done_min)}%"></i></div></div>
+      <span class="gap">${hm(w.done_min)}${w.planned_min != null ? ' / ' + hm(w.planned_min) : ''}</span></div>`;
+  }).join('');
+  const sportsLine = m.by_sport.map(b => `${esc(b.sport)} ${b.n}× ${hm(b.min)}`).join(' · ');
+  const summary = `${m.sessions} session${m.sessions === 1 ? '' : 's'} · ${hm(m.done_min)} trained`;
+  if (!full) return `
+    <h2 class="month">${esc(m.name)} <span class="pill">${esc(m.track ? m.track.verdict : '')}</span><span>${summary}</span></h2>
+    ${trackHtml(m.track, false)}
+    ${card('', `<div class="cal">${cal}</div>`)}
+    ${card(ic('timer') + ' Weeks · done / planned', weeks + (sportsLine ? `<p class="note" style="margin-top:10px">${sportsLine}</p>` : ''))}`;
+  return `
+    <header><h1>${esc(m.name.split(' ')[0])}</h1><p>${summary}</p></header>
+    ${trackHtml(m.track, true)}
+    ${card(ic('calendar') + ' Calendar', `<div class="cal">${cal}</div>`)}
+    ${card(ic('timer') + ' Weeks · done / planned', weeks + (sportsLine ? `<p class="note" style="margin-top:10px">${sportsLine}</p>` : ''))}`;
+}
+
+function renderMonths(list) {
+  $('month').innerHTML = list.map((m, i) => monthHtml(m, i === 0)).join('');
+}
+
+// seconds → m:ss or h:mm:ss
+const clock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+
+// COROS watch: predictions now and the change over ~4 weeks (lower time = better)
+function corosCard(c) {
+  if (!c || !c.p5k) return '';
+  const delta = (now, ago, unit = '') => ago == null || now == null ? '' : now === ago ? 'same as 4 wk ago'
+    : `${now < ago ? '▼' : '▲'} ${clock(Math.abs(now - ago))}${unit} vs 4 wk ago`;
+  const row = (sp, name, val, d) => `<div class="row"><div class="icon">${ic(sp, 20)}</div><div class="grow"><div class="sub">${name}</div>
+    <div class="now">${esc(val)}</div></div><span class="gap">${esc(d)}</span></div>`;
+  const ago = c.ago || {};
+  return card(`${ic('trend')} Watch predictions · ${fmtDate(new Date(c.date + 'T00:00'))}`,
+    row('run', '5K', `${clock(c.p5k)} · ${clock(c.p5k / 5)}/km`, delta(c.p5k, ago.p5k)) +
+    row('run', 'Half marathon', `${clock(c.phm)} · ${clock(c.phm / 21.0975)}/km`, delta(c.phm, ago.phm)) +
+    row('run', 'Threshold pace', `${clock(c.threshold)}/km`, delta(c.threshold, ago.threshold, '/km')) +
+    (c.gap != null ? `<p class="note">5K checkpoint ${clock(c.goal_5k * 5)} by ${fmtDate(new Date(c.goal_5k_by + 'T00:00'))}: ${c.gap > 0 ? clock(c.gap) + ' to find' : 'reached'}${c.gap_ago != null ? ` (4 wk ago: ${c.gap_ago > 0 ? clock(c.gap_ago) : 'reached'})` : ''}.</p>` : ''));
+}
+
+function renderGoals(sections, a, coros) {
   const s1 = sections.find(s => s.n === 1), s2 = sections.find(s => s.n === 2);
   if (!s1) { $('goals').innerHTML = card('', '<p class="note">Goals section not found.</p>'); return; }
   const splits = s1.blocks.find(b => b.type === 'table');
@@ -210,7 +296,7 @@ function renderGoals(sections, a) {
       const sec = t => { const [m, s] = String(t).split(':').map(Number); return m * 60 + s; };
       const lines = [
         ['swim', 'Swim CSS', a.tests.css, (col(/swim/i).match(/\d+:\d\d/) || [])[0], '/100m'],
-        ['run', '5K pace', a.tests.run_threshold, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
+        ['run', '5K pace (watch prediction)', coros && coros.p5k ? clock(coros.p5k / 5) : null, (col(/run/i).match(/5K\s*([\d:]+)/i) || [])[1], '/km'],
         ['bike', 'FTP', a.tests.ftp && a.tests.ftp + ' W', (col(/bike/i).match(/FTP\s*~?\s*(\d+)/i) || [])[1], ''],
       ].filter(l => l[2]);
       nowHtml = lines.map(([sp, name, now, goal, unit]) => {
@@ -229,6 +315,7 @@ function renderGoals(sections, a) {
     <header><h1>${a1 && colFor(a1.name) > 0 ? 'Sub-' + esc(target(colFor(a1.name))) : 'Goals'}</h1><p>${a1 ? esc(a1.name) + ' · ' + daysTo(a1.date) + ' days' : ''}</p></header>
     <div class="grid">${raceCards.join('')}</div>
     ${nowHtml}
+    ${corosCard(coros)}
     ${splitTable ? card(ic('timer') + ' Splits', splitTable) : ''}
     ${cpHtml ? card(ic('calendar') + ' Checkpoints', cpHtml) : ''}
     ${s2 ? card(ic('key') + ' ' + esc(s2.title), blocks(s2.blocks.filter(b => b.type === 'ul'))) : ''}
@@ -244,7 +331,7 @@ function renderPrinciples(sections, updated) {
 
 function fail(msg) {
   $('week').innerHTML = `<div class="center">${msg}</div>`;
-  $('goals').innerHTML = $('principles').innerHTML = '';
+  $('month').innerHTML = $('goals').innerHTML = $('principles').innerHTML = '';
 }
 
 async function load() {
@@ -255,7 +342,8 @@ async function load() {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     renderWeek(d.week, d.athlete);
-    renderGoals(d.page.sections, d.athlete);
+    renderMonths(d.months);
+    renderGoals(d.page.sections, d.athlete, d.coros);
     renderPrinciples(d.page.sections, d.page.updated);
   } catch (e) { fail('Could not load your data. Try again in a minute.'); }
 }
