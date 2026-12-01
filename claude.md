@@ -208,6 +208,7 @@ Watch: Late-ride power decay vs fueling
 | Command | Branch | What it does |
 |---|---|---|
 | `/program` | Ack Program → Call Planner (sub-workflow `lUcAtn2oxCPkNkJ1`) → Program Done | On-demand Sunday Planner run. Acks immediately, fires Sunday Planner via its `When Called` Execute Workflow Trigger; planner sends the plan itself, then "✅ Plan delivered." |
+| `/nextweek <note>` | Is /nextweek? → Prep Week Note → Save Week Note (SSH) → Get Week Plan → Week Note Reply → Send Week Note → Replan? → Call Planner | One-off note for the week starting next Monday (travel, kit, time: "in NY all week, outdoor runs only"), saved to `/opt/workbench/tricoach/week-notes/<monday>.txt` (base64 into the SSH command, so no shell injection). The Sunday Planner reads it and it wins over every rule. If that week is already planned (Sunday after 20:45), it re-plans right away. `/nextweek` alone shows the note, `/nextweek clear` removes it. Added 2026-12-01 |
 | `/refresh` | Call Backfill (sub-workflow `rHIyZMIJNAOqZvM2`) → Refresh Done | Last 7 days, idempotent re-analysis of unanalyzed sessions |
 | `/strikes` | Get Strikes Sessions → Format Strikes → Send Strikes | Same Code aggregation as Weekly Stats workflow (`2W0SIHwzyAWJW62Q`) — 🔥 per hour + per-sport breakdown for the running week (🦵 cadence line removed 2026-07-16 — lives in `/progress`) |
 | `/training` | Get Training Plan → Format Training → Send Training | `GET /weekly-plans?athlete_id=1&week_start_date=<this Monday>` then formats sessions JSON as Telegram message |
@@ -675,6 +676,12 @@ This will show:
 ---
 
 ## Changelog
+
+### 2026-12-01 — `/nextweek`: tell the coach what changes next week
+- Arthur: "I'm in NY next week, outdoor runs only" had no way into the plan.
+- **Feedback Handler:** new first command branch (see Commands table). Bot menu updated via `setMyCommands`.
+- **Sunday Planner:** new SSH node `Read Week Note` (after `COROS Watch Sync`, `onError: continue`) cats next Monday's note; `Build Prompt Context` passes `weekNote`; the prompt gets a `THIS WEEK'S NOTE FROM THE ATHLETE` section (only when a note exists) that overrides Outdoor/Treadmill lines, indoor rides, pinned days and the volume target, caps running at ~15% over a normal week when a sport is impossible (rest → bodyweight strength/mobility or rest), and asks the focus line to say how the note shaped the week. `Build Plan Telegram` shows "📝 Built around your note: …" in the plan.
+- **Verified:** temp copy of the branch (save / show / clear / re-plan path with a planned week, chat id pairs through to Call Planner); temp no-LLM planner copy rendered the prompt with the note and no unresolved expressions; live `/nextweek` update through the real Telegram webhook → reply sent. Both workflows active with `errorWorkflow`. No LLM test run (paid): first real use is the next note or Sunday 20:45.
 
 ### 2026-11-29 — FTP tests scored right and pushed to Intervals.icu
 - **Why:** the check-in scored every FTP test as 95 % of the 20-min average, which would have under-scored a ramp test, and it only updated the coach profile.
