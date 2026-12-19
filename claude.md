@@ -364,6 +364,14 @@ Full FIT file metrics including:
 
 ---
 
+## Bike fit from video (`bikefit/`)
+
+`bikefit/analyze.py` measures the aero position from a side-on trainer video: pose with
+MediaPipe + YOLO averaged, joint angles per pedal stroke, and a what-if model for moving the
+arm pads and saddle. Python, runs locally (not part of the n8n flows). How to film, run and read
+it: [bikefit/README.md](bikefit/README.md). First run 2026-12-13 (Canyon + clip-ons): shoulder 95°,
+torso 20°, hip at top 46°, knee at bottom 150° → pads back 2–3 cm, same height.
+
 ## Strava Integration — DEPRECATED 2026-06-06
 
 Workflow `Q2KE0XGsc8NWLY8V` deleted. OAuth tokens and DB columns retained but unused.
