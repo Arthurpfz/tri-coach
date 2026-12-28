@@ -100,7 +100,7 @@ def main():
         state = {'css': 125, 'css_date': '2026-11-28', 'paces': {}}
     out = {'ok': True, 'changed': [], 'errors': []}
 
-    fitness = call('queryFitnessAssessmentOverview')
+    fitness = call('queryEvoLab')
     out['fitness'] = ' · '.join(l.strip() for l in fitness.split('\n') if ':' in l)
     m = re.search(r'Threshold Pace: (\d+:\d\d)', fitness)
     threshold = secs(m.group(1)) if m else state.get('threshold', 310)

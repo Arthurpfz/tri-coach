@@ -713,7 +713,7 @@ This will show:
 
 ### 2026-11-28 (late night) — Watch paces and CSS update themselves every Sunday
 - **`coros/watch_sync.py`** (deployed copy: `install -m 700 coros/watch_sync.py /opt/workbench/coros-watch-sync.py`), run by the Sunday Planner's SSH node `COROS Watch Sync` (replaces `Read COROS Fitness`) before the prompt is built:
-  1. live COROS fitness (`queryFitnessAssessmentOverview`);
+  1. live COROS fitness (`queryEvoLab`);
   2. CSS: newest pool swim named **CSS Test** (`querySportRecords` 300, ≤ 120 days, newer than the last one used) → fastest 400 m and 200 m laps (`queryActivityLapData`, distance in cm) → CSS = (T400 − T200)/2, sanity 1:25–2:50 → written to `Swim CSS:` in the athlete's Fitness Profile (via `docker exec` into tricoach-db);
   3. run paces pushed to the watch library with `updateWorkoutDetails` (pace sections + the pace text in the description): Threshold = COROS threshold ±5 s; Race Pace / Long+RP / Brick Run = 5:05-5:15 until Lion (22 May 2027), then 4:55-5:05; 5K Pace = next checkpoint 5K pace −2/+6 s (4:42 Jan, 4:38 Mar, 4:35 May, 4:30 Aug). Only workouts whose target changed are edited.
   - State `/opt/workbench/coros/watch-state.json` (last CSS + date, last paces pushed). Prints one JSON line; on failure `{"ok": false, ...}` + exit 1 (the n8n SSH node continues either way).
@@ -1150,3 +1150,9 @@ node check-versions.js         # Compare draft vs active versions
 - **Root cause:** the vault principles page (`vault/wiki/triathlon-principles.md`, read live by the planner's `Read Principles` SSH node) fixed every sport's amount except the bike (2 swims + "spare time to the swim", 3 runs, weekly strength), so at the 6h floor the bike got the leftovers. Tired weeks made it worse: the single allowed hard session always went to the CSS swim.
 - **Fix (page + athlete record, no workflow change):** §4 bike gets ~40% of weekly time and 2+ rides; the third run is optional below ~7h; one-hard-session weeks alternate the CSS swim and the bike sweet spot; the §2 "third swim" line that clashed with the 2-swim pool cap was removed. `PUT /athletes/1` brought Goal/Constraints/Training Principles/Health Status in line with the page (dropped the stale weeks-out line, "5K threshold 4:47" → 5K pace 4:47 + threshold 5:10, run = durability first, Health Status `Last updated` reformatted so `Apply Test Update`'s regex can bump it).
 - **Verified:** planner rerun via a temp webhook bridge (exec 2101, bridge deleted) — the prompt carried the new rule and the Dec 14 plan came out at 2 rides / 150 min / 39% bike, sent to Telegram. The DB edits were re-read and asserted after the PUT. The swim/bike hard-session rotation first applies at the 2026-12-20 cron.
+
+### 2026-12-28 — COROS changed its MCP tools (watch sync + swim rep check fixed)
+- **Symptom:** "COROS watch sync problem" under the Dec 20 and Dec 27 plans. COROS removed `queryFitnessAssessmentOverview` ("Unknown tool"); the replacement is `queryEvoLab` (default `section=overview`), same text output. The other 5 tools we call still exist.
+- **Same update, silent:** pool reps moved from lap group 2 to group 1 (mixed with single lengths), so the CSS 200s rep check found no reps. `check_swim` now takes 200 m laps with `mode == 2` (work rep; 4 = warm-up, 3 = rest) from any group. Runs still use group 2.
+- **Verified on the VPS:** sync `ok: true`; the Dec 15 swim gives the same 3 reps (4:18 / 4:23 / 4:24) as before the change.
+- **If it breaks again:** run `/opt/workbench/coros.sh list-tools --refresh` and compare names; the real error is in the SSH node's `stderr`.
