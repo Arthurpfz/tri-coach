@@ -74,7 +74,9 @@ def check_run(name, label, sport, state):
 def check_swim(label, state):
     css = state['css']
     lo, hi = 2 * css - 5, 2 * css + 5
-    laps = [l for l in laps_of(label, 300) if l['distance'] == 20000]
+    # Pool reps sit in lap group 1 among the single lengths; mode 2 = work rep (4 = warm-up, 3 = rest)
+    groups = json.loads(call('queryActivityLapData', {'labelId': label, 'sportType': 300}))['lapGroups']
+    laps = [l for g in groups for l in g['laps'] if l['distance'] == 20000 and l.get('mode') == 2]
     reps = [{'n': i + 1, 'time': mmss(round(l['time'])), 'status': status(round(l['time']), lo, hi)} for i, l in enumerate(laps)]
     on = [r for r in reps if r['status'] == 'on target']
     off = ', '.join(f"rep {r['n']} {r['status']} {r['time']}" for r in reps if r['status'] != 'on target')
