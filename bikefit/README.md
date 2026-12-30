@@ -54,3 +54,8 @@ disagreement is reported (e.g. hip angle 41° vs 50° on the first video). Keypo
 not a fitter's skin landmarks, and published 2D pose errors run 3–12°. Treat absolute values as ±5°;
 a change between two videos filmed the same way is more reliable than either value alone.
 Camera roll is corrected frame to frame against the middle frame, which is assumed level.
+
+## Licences
+
+This code is MIT, like the rest of the repo. It uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics),
+which is AGPL-3.0: check its terms before building the tool into something you distribute or host.

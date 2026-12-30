@@ -2,3 +2,16 @@ models/
 out/
 *.pt
 .venv/
+
+# this repo is public: never commit videos, photos or measurements of a rider
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[aA][vV][iI]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.npz
+summary.json
+frames.csv
