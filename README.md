@@ -43,6 +43,8 @@ Watch: Late-ride power decay vs fueling
 
 **Every morning, 07:45.** Picks up sessions that synced late, so nothing goes unanalysed.
 
+**On the side.** [`bikefit/`](bikefit/) measures my aero position from a phone video on the trainer: joint angles per pedal stroke, and what moving the arm pads or saddle would change.
+
 ### Telegram commands
 
 | Command | What it does |
@@ -82,6 +84,7 @@ workflow-feedback-handler.json   n8n export: Telegram commands
 app/                             Telegram Mini App (page + API code)
 coros/                           watch sync and rep check (Python)
 db/                              SQLite REST API
+bikefit/                         aero position from a phone video (Python, runs locally)
 ```
 
 ## Design decisions
